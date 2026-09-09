@@ -1,62 +1,171 @@
 from datetime import date, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Alert, Complaint, WorkOrder, Contractor, User
+from app.models import (
+    Alert,
+    Complaint,
+    WorkOrder,
+    Contractor,
+)
 from app.services.ai_service import analyze_image
 from app.services.risk_service import calculate_asset_risk
+from app.services.recommendation_service import (
+    generate_recommendation,
+)
 from app.services.ids import new_id
 
 
-def run_complaint_pipeline(db: Session, complaint: Complaint):
+def run_complaint_pipeline(
+    db: Session,
+    complaint: Complaint,
+):
     """
-    Server-side replacement for the frontend mock `runAutomatedPipeline`.
+    Complete server-side complaint processing pipeline.
 
-    complaint -> AI -> risk -> alert -> work order -> audit.
+    Flow:
+
+        Complaint
+            ↓
+        Real YOLO AI analysis
+            ↓
+        Risk calculation
+            ↓
+        Recommendation
+            ↓
+        Alert / Work Order
+            ↓
+        Complaint status
+
+    The AI model is NOT hardcoded here.
+    `analyze_image()` calls the actual YOLO model.
     """
+
+    # ------------------------------------------------------------------
+    # 1. START AI PROCESSING
+    # ------------------------------------------------------------------
+
     complaint.ai_status = "Analysing"
     db.flush()
 
-    detection = None
+    detections = []
+
+    # ------------------------------------------------------------------
+    # 2. RUN ACTUAL YOLO MODEL
+    # ------------------------------------------------------------------
+
     if complaint.image_url:
-        detection = analyze_image(
+        detections = analyze_image(
             db,
             asset_id=complaint.asset_id,
             image_url=complaint.image_url,
             complaint_id=complaint.id,
         )
+
         db.flush()
 
+    # ------------------------------------------------------------------
+    # 3. AI COMPLETE
+    # ------------------------------------------------------------------
+
     complaint.ai_status = "Completed"
-    risk = calculate_asset_risk(db, complaint.asset)
+    db.flush()
+
+    # ------------------------------------------------------------------
+    # 4. CALCULATE RISK
+    # ------------------------------------------------------------------
+
+    risk = calculate_asset_risk(
+        db,
+        complaint.asset,
+    )
+
     db.flush()
 
     complaint.risk_score = risk.score
 
+    # ------------------------------------------------------------------
+    # 5. GENERATE RECOMMENDATION
+    # ------------------------------------------------------------------
+
+    recommendation = generate_recommendation(
+        risk_score=float(risk.score),
+        risk_level=risk.level,
+        detections=detections,
+    )
+
+    # ------------------------------------------------------------------
+    # 6. FIND AVAILABLE CONTRACTOR
+    # ------------------------------------------------------------------
+
     contractor = db.execute(
-        __import__("sqlalchemy").select(Contractor)
-        .order_by(Contractor.active_orders.asc())
+        select(Contractor)
+        .order_by(
+            Contractor.active_orders.asc()
+        )
         .limit(1)
     ).scalar_one_or_none()
 
+    # ------------------------------------------------------------------
+    # 7. CREATE WORK ORDER FOR HIGH / CRITICAL RISK
+    # ------------------------------------------------------------------
+
     work_order = None
-    if risk.score >= 70:
+
+    if risk.score >= 50:
+
+        # --------------------------------------------------------------
+        # Determine deadline from recommendation
+        # --------------------------------------------------------------
+
+        deadline = (
+            date.today()
+            + timedelta(
+                days=recommendation.deadline_days
+            )
+        )
+
         work_order = WorkOrder(
             id=new_id("WO"),
             asset_id=complaint.asset_id,
             complaint_id=complaint.id,
-            contractor_id=contractor.id if contractor else None,
+            contractor_id=(
+                contractor.id
+                if contractor
+                else None
+            ),
             issue=complaint.issue_type,
-            required_action="Dispatch emergency repair",
-            priority="Critical",
+            required_action=recommendation.action,
+            priority=recommendation.priority,
             status="Pending",
             risk_score=risk.score,
-            deadline=date.today() + timedelta(days=2),
+            deadline=deadline,
         )
+
         db.add(work_order)
         db.flush()
+
         complaint.work_order_id = work_order.id
         complaint.status = "Work Order Created"
+
+        # --------------------------------------------------------------
+        # Get strongest AI detection for alert
+        # --------------------------------------------------------------
+
+        strongest_detection = None
+
+        if detections:
+            strongest_detection = max(
+                detections,
+                key=lambda detection: float(
+                    detection.confidence
+                ),
+            )
+
+        # --------------------------------------------------------------
+        # Create alert
+        # --------------------------------------------------------------
 
         alert = Alert(
             id=new_id("ALR"),
@@ -65,11 +174,30 @@ def run_complaint_pipeline(db: Session, complaint: Complaint):
             level=risk.level,
             risk_score=risk.score,
             issue=complaint.issue_type,
-            ai_confidence=detection.confidence if detection else None,
-            recommended_action="Dispatch emergency repair",
+            ai_confidence=(
+                strongest_detection.confidence
+                if strongest_detection
+                else None
+            ),
+            recommended_action=recommendation.action,
         )
+
         db.add(alert)
+
+    # ------------------------------------------------------------------
+    # 8. MODERATE / LOW RISK
+    # ------------------------------------------------------------------
+
     else:
         complaint.status = "Under Assessment"
 
-    return detection, risk, work_order
+    # ------------------------------------------------------------------
+    # 9. RETURN PIPELINE RESULTS
+    # ------------------------------------------------------------------
+
+    return (
+        detections,
+        risk,
+        work_order,
+        recommendation,
+    )
