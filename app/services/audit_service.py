@@ -23,7 +23,9 @@ def audit(
         description=description,
         asset_id=asset_id,
         system_decision=system_decision,
-        metadata=metadata or {},
+        log_metadata=metadata or {},
     )
+
     db.add(row)
+
     return row
