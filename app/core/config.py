@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     upload_dir: str = "storage/uploads"
 
     # Backend is running on port 8001
-    public_base_url: str = "http://localhost:8001"
+    public_base_url: str = "http://127.0.0.1:8000"
 
     max_upload_bytes: int = 10 * 1024 * 1024
 

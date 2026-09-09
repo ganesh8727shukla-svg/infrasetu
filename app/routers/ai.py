@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import require_roles
 from app.db.session import get_db
-from app.models import Asset, AIDetection, User
+from app.models import Asset, AIDetection, Complaint, User
 from app.schemas.ai import (
     AIAnalyzeRequest,
     AIAnalyzeResponse,
@@ -27,28 +27,42 @@ def analyze(
         require_roles("citizen", "admin")
     ),
 ):
-    # Check that the requested asset exists
     if not db.get(Asset, payload.assetId):
         raise HTTPException(
             status_code=404,
             detail="Asset not found",
         )
 
-    # Run AI analysis
+    if payload.complaintId:
+        complaint = db.get(
+            Complaint,
+            payload.complaintId,
+        )
+
+        if not complaint:
+            raise HTTPException(
+                status_code=404,
+                detail="Complaint not found",
+            )
+
+        if complaint.asset_id != payload.assetId:
+            raise HTTPException(
+                status_code=400,
+                detail="Complaint does not belong to the specified asset",
+            )
+
     rows = analyze_image(
         db,
         asset_id=payload.assetId,
         image_url=payload.imageUrl,
+        complaint_id=payload.complaintId,
     )
 
-    # Save AI detections
     db.commit()
 
-    # Refresh database-generated fields
     for row in rows:
         db.refresh(row)
 
-    # Convert database rows to API response objects
     detections = [
         AIDetectionOut(
             id=row.id,
@@ -79,6 +93,12 @@ def detections(
         require_roles("admin")
     ),
 ):
+    if not db.get(Asset, asset_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Asset not found",
+        )
+
     rows = db.scalars(
         select(AIDetection)
         .where(

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Asset, Complaint, AIDetection, RiskScore
@@ -50,6 +50,7 @@ def calculate_asset_risk(
         "critical": 100,
     }
 
+    strongest_severity = "none"
     strongest_severity_score = 0.0
 
     for detection in detections:
@@ -57,10 +58,14 @@ def calculate_asset_risk(
             detection.severity or "low"
         ).lower()
 
-        strongest_severity_score = max(
-            strongest_severity_score,
-            severity_weights.get(severity, 10),
+        severity_score = severity_weights.get(
+            severity,
+            10,
         )
+
+        if severity_score > strongest_severity_score:
+            strongest_severity_score = severity_score
+            strongest_severity = severity
 
     detection_count = len(detections)
 
@@ -78,6 +83,7 @@ def calculate_asset_risk(
             0,
             current_year - asset.construction_year,
         )
+
         age_score = min(
             age * 1.5,
             15,
@@ -121,24 +127,66 @@ def calculate_asset_risk(
 
     factors = [
         {
-            "label": "AI confidence",
-            "value": f"{highest_confidence:.0f}",
+            "key": "aiEvidence",
+            "label": "AI evidence",
+            "value": f"{ai_evidence_score:.1f} / 50",
+            "score": round(
+                ai_evidence_score,
+                2,
+            ),
+            "maxScore": 50,
+            "details": {
+                "confidence": round(
+                    highest_confidence,
+                    2,
+                ),
+                "severity": strongest_severity,
+                "severityScore": strongest_severity_score,
+                "sourceComplaintId": current_complaint_id,
+            },
         },
         {
+            "key": "detectedDefects",
             "label": "Detected defects",
-            "value": str(detection_count),
+            "value": f"{detection_count} / 20",
+            "score": round(
+                detection_density_score,
+                2,
+            ),
+            "maxScore": 20,
+            "details": {
+                "detections": detection_count,
+            },
         },
         {
+            "key": "complaintVolume",
             "label": "Complaint volume",
-            "value": str(complaint_count),
+            "value": f"{complaint_count} / 15",
+            "score": round(
+                complaint_score,
+                2,
+            ),
+            "maxScore": 15,
+            "details": {
+                "complaints": complaint_count,
+            },
         },
         {
+            "key": "assetAge",
             "label": "Asset age",
             "value": (
                 f"{age} years"
                 if age is not None
                 else "Unknown"
             ),
+            "score": round(
+                age_score,
+                2,
+            ),
+            "maxScore": 15,
+            "details": {
+                "ageYears": age,
+            },
         },
     ]
 
@@ -151,6 +199,10 @@ def calculate_asset_risk(
     )
 
     asset.risk_score = score
+
+    for complaint in complaints:
+        complaint.risk_score = score
+
     db.add(risk)
 
     return risk

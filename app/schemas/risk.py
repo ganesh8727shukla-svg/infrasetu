@@ -1,10 +1,16 @@
 from datetime import datetime
+from typing import Any
+
 from pydantic import BaseModel
 
 
 class RiskFactor(BaseModel):
+    key: str
     label: str
     value: str
+    score: float
+    maxScore: float
+    details: dict[str, Any] = {}
 
 
 class RiskOut(BaseModel):

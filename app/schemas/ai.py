@@ -6,6 +6,7 @@ from pydantic import BaseModel
 class AIAnalyzeRequest(BaseModel):
     assetId: str
     imageUrl: str
+    complaintId: str | None = None
 
 
 class AIDetectionOut(BaseModel):
