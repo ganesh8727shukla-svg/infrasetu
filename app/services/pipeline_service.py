@@ -36,10 +36,29 @@ def run_complaint_pipeline(
             ↓
         Alert / Work Order
             ↓
+        Contractor assignment
+            ↓
         Complaint status
 
     The AI model is NOT hardcoded here.
     `analyze_image()` calls the actual YOLO model.
+
+    Work-order lifecycle:
+
+        No contractor available
+            → Pending
+
+        Contractor assigned
+            → Assigned
+
+        Contractor starts work
+            → In Progress
+
+        Repair evidence submitted
+            → Verification
+
+        AI verification succeeds
+            → Completed
     """
 
     # ------------------------------------------------------------------
@@ -126,6 +145,22 @@ def run_complaint_pipeline(
             )
         )
 
+        # --------------------------------------------------------------
+        # Determine initial work-order state.
+        #
+        # If a contractor was successfully selected, the order is
+        # already assigned and should not remain in "Pending".
+        #
+        # If no contractor is available, keep it Pending so that
+        # government administrators can assign it later.
+        # --------------------------------------------------------------
+
+        initial_status = (
+            "Assigned"
+            if contractor
+            else "Pending"
+        )
+
         work_order = WorkOrder(
             id=new_id("WO"),
             asset_id=complaint.asset_id,
@@ -138,7 +173,7 @@ def run_complaint_pipeline(
             issue=complaint.issue_type,
             required_action=recommendation.action,
             priority=recommendation.priority,
-            status="Pending",
+            status=initial_status,
             risk_score=risk.score,
             deadline=deadline,
         )
