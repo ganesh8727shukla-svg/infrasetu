@@ -25,6 +25,6 @@ class RiskAnalyticsOut(BaseModel):
 
 class WorkOrderAnalyticsOut(BaseModel):
     trend: list[dict]
-    verificationRate: float
-    repairTime: float
+    verificationRate: list[dict]
+    repairTime: list[dict]
     expenditure: list[dict]

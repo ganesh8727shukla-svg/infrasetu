@@ -15,7 +15,7 @@ def serialize(a: AuditLog) -> AuditOut:
         id=a.id, timestamp=a.timestamp, assetId=a.asset_id,
         actorType=a.actor_type, actorId=a.actor_id, eventType=a.event_type,
         description=a.description, systemDecision=a.system_decision,
-        metadata=a.metadata or {},
+metadata=a.log_metadata or {},
     )
 
 

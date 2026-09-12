@@ -1,3 +1,4 @@
+import re
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -10,7 +11,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.session import get_db
-from app.models import User
+from app.models import User, Contractor
 from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
@@ -25,14 +26,37 @@ router = APIRouter(
 )
 
 
-def generate_citizen_id(db: Session) -> str:
-    """Generate a unique citizen ID such as USR-8F31A2C4."""
+# ============================================================
+# USER ID GENERATOR
+# ============================================================
+
+def generate_user_id(
+    db: Session,
+    prefix: str,
+) -> str:
+    """
+    Generate a unique user ID.
+
+    Citizen:
+        USR-XXXXXXXX
+
+    Contractor:
+        CON-XXXXXXXX
+    """
+
     while True:
-        user_id = f"USR-{secrets.token_hex(4).upper()}"
+        user_id = (
+            f"{prefix}-"
+            f"{secrets.token_hex(4).upper()}"
+        )
 
         if db.get(User, user_id) is None:
             return user_id
 
+
+# ============================================================
+# LOGIN
+# ============================================================
 
 @router.post(
     "/login",
@@ -42,9 +66,26 @@ def login(
     payload: LoginRequest,
     db: Session = Depends(get_db),
 ):
-    user = db.get(User, payload.userId)
+    user = db.get(
+        User,
+        payload.userId,
+    )
 
-    if not user or not verify_password(
+    # --------------------------------------------------------
+    # USER DOES NOT EXIST
+    # --------------------------------------------------------
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    # --------------------------------------------------------
+    # PASSWORD CHECK
+    # --------------------------------------------------------
+
+    if not verify_password(
         payload.password,
         user.password_hash,
     ):
@@ -53,11 +94,19 @@ def login(
             detail="Invalid credentials",
         )
 
+    # --------------------------------------------------------
+    # ROLE CHECK
+    # --------------------------------------------------------
+
     if user.role != payload.role:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Role does not match account",
         )
+
+    # --------------------------------------------------------
+    # SUCCESS
+    # --------------------------------------------------------
 
     return LoginResponse(
         access_token=create_access_token(
@@ -67,6 +116,10 @@ def login(
         user=user,
     )
 
+
+# ============================================================
+# REGISTER
+# ============================================================
 
 @router.post(
     "/register",
@@ -79,34 +132,219 @@ def register(
 ):
     name = payload.name.strip()
 
+    # --------------------------------------------------------
+    # NAME VALIDATION
+    # --------------------------------------------------------
+
     if len(name) < 2:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Name must contain at least 2 characters",
         )
 
-    user_id = generate_citizen_id(db)
+    # ========================================================
+    # CITIZEN REGISTRATION
+    # ========================================================
 
-    user = User(
-        id=user_id,
-        name=name,
-        role="citizen",
-        organisation="Citizen",
-        password_hash=hash_password(payload.password),
+    if payload.role == "citizen":
+
+        # Generate:
+        # USR-XXXXXXXX
+
+        user_id = generate_user_id(
+            db,
+            "USR",
+        )
+
+        user = User(
+            id=user_id,
+            name=name,
+            role="citizen",
+            organisation=(
+                payload.organisation.strip()
+                if payload.organisation
+                else "Citizen"
+            ),
+            password_hash=hash_password(
+                payload.password
+            ),
+        )
+
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+        # ----------------------------------------------------
+        # RETURN CREATED CITIZEN
+        # ----------------------------------------------------
+
+        return LoginResponse(
+            access_token=create_access_token(
+                user.id,
+                user.role,
+            ),
+            user=user,
+        )
+
+    # ========================================================
+    # CONTRACTOR REGISTRATION
+    # ========================================================
+
+    if payload.role == "contractor":
+
+        # ----------------------------------------------------
+        # ORGANISATION
+        # ----------------------------------------------------
+
+        if not payload.organisation:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Organisation is required for contractors",
+            )
+
+        organisation = payload.organisation.strip()
+
+        if len(organisation) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Organisation name is invalid",
+            )
+
+        # ----------------------------------------------------
+        # DISTRICT
+        # ----------------------------------------------------
+
+        if not payload.district:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="District is required for contractors",
+            )
+
+        district = payload.district.strip()
+
+        if len(district) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="District is invalid",
+            )
+
+        # ----------------------------------------------------
+        # LICENSE NUMBER
+        # ----------------------------------------------------
+
+        if not payload.licenseNumber:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="License number is required for contractors",
+            )
+
+        license_number = (
+            payload.licenseNumber
+            .strip()
+            .upper()
+        )
+
+        # Expected format:
+        #
+        # LIC-MH-2026-0001
+        #
+        # LIC-
+        # MH
+        # -
+        # 2026
+        # -
+        # 0001
+
+        license_pattern = (
+            r"^LIC-[A-Z]{2}-\d{4}-\d{4}$"
+        )
+
+        if not re.match(
+            license_pattern,
+            license_number,
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    "Invalid license number format. "
+                    "Use format: LIC-MH-2026-0001"
+                ),
+            )
+
+        # ----------------------------------------------------
+        # GENERATE CONTRACTOR ID
+        # ----------------------------------------------------
+
+        # Generate:
+        # CON-XXXXXXXX
+
+        user_id = generate_user_id(
+            db,
+            "CON",
+        )
+
+        # ----------------------------------------------------
+        # CREATE USER
+        # ----------------------------------------------------
+
+        user = User(
+            id=user_id,
+            name=name,
+            role="contractor",
+            organisation=organisation,
+            password_hash=hash_password(
+                payload.password
+            ),
+        )
+
+        db.add(user)
+
+        # ----------------------------------------------------
+        # CREATE CONTRACTOR PROFILE
+        # ----------------------------------------------------
+
+        contractor = Contractor(
+            id=user_id,
+            user_id=user_id,
+            name=organisation,
+            license_status="ACTIVE",
+            district=district,
+        )
+
+        db.add(contractor)
+
+        # ----------------------------------------------------
+        # SAVE
+        # ----------------------------------------------------
+
+        db.commit()
+        db.refresh(user)
+
+        # ----------------------------------------------------
+        # RETURN CREATED CONTRACTOR
+        # ----------------------------------------------------
+
+        return LoginResponse(
+            access_token=create_access_token(
+                user.id,
+                user.role,
+            ),
+            user=user,
+        )
+
+    # ========================================================
+    # INVALID ROLE
+    # ========================================================
+
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Invalid registration role",
     )
 
-    db.add(user)
-    db.commit()
-    db.refresh(user)
 
-    return LoginResponse(
-        access_token=create_access_token(
-            user.id,
-            user.role,
-        ),
-        user=user,
-    )
-
+# ============================================================
+# CURRENT USER
+# ============================================================
 
 @router.get(
     "/me",
@@ -117,6 +355,10 @@ def me(
 ):
     return user
 
+
+# ============================================================
+# LOGOUT
+# ============================================================
 
 @router.post(
     "/logout",
