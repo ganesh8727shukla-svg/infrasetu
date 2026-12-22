@@ -182,10 +182,10 @@ function DashboardPage() {
                     {w.id} · {w.issue}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {w.assetId} · due {formatDate(w.deadline)}
+                    {w.assetId} · due {w.deadline ? formatDate(w.deadline) : "not set"}
                   </p>
                 </div>
-                <StatusBadge level={riskLevel(w.riskScore)} label={w.status} />
+                <StatusBadge level={riskLevel(w.riskScore ?? 0)} label={w.status} />
               </li>
             ))}
           </ul>

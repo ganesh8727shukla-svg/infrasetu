@@ -8,6 +8,7 @@ import {
   CircleHelp,
   ClipboardList,
   FileClock,
+  Database,
   LayoutDashboard,
   Map,
   Satellite,
@@ -19,15 +20,11 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface NavItem {
   label: string;
-  to: LinkProps["to"];
+  to: Exclude<LinkProps["to"], undefined>;
   icon: LucideIcon;
 }
 
@@ -91,6 +88,12 @@ export const MAIN_NAV: NavItem[] = [
   },
 
   {
+    label: "Department data",
+    to: "/admin/partner-data",
+    icon: Database,
+  },
+
+  {
     label: "Audit Trail",
     to: "/admin/audit",
     icon: FileClock,
@@ -131,8 +134,7 @@ function NavLink({
       to={item.to}
       onClick={onNavigate}
       activeProps={{
-        className:
-          "bg-sidebar-accent text-sidebar-accent-foreground",
+        className: "bg-sidebar-accent text-sidebar-accent-foreground",
         "aria-current": "page",
       }}
       className={cn(
@@ -140,22 +142,11 @@ function NavLink({
         collapsed && "justify-center px-0",
       )}
     >
-      <Icon
-        className="size-[18px] shrink-0"
-        aria-hidden="true"
-      />
+      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
 
-      {!collapsed && (
-        <span className="truncate">
-          {item.label}
-        </span>
-      )}
+      {!collapsed && <span className="truncate">{item.label}</span>}
 
-      {collapsed && (
-        <span className="sr-only">
-          {item.label}
-        </span>
-      )}
+      {collapsed && <span className="sr-only">{item.label}</span>}
     </Link>
   );
 
@@ -165,13 +156,9 @@ function NavLink({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        {link}
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
 
-      <TooltipContent side="right">
-        {item.label}
-      </TooltipContent>
+      <TooltipContent side="right">{item.label}</TooltipContent>
     </Tooltip>
   );
 }
@@ -189,15 +176,11 @@ export function SidebarNav({
 }) {
   return (
     <div className="flex h-full flex-col bg-sidebar">
-
       {/* =====================================================
           MAIN NAVIGATION
       ====================================================== */}
 
-      <nav
-        aria-label="Main"
-        className="flex-1 space-y-0.5 overflow-y-auto p-2"
-      >
+      <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto p-2">
         {!collapsed && (
           <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-sidebar-foreground/50 uppercase">
             Command
@@ -209,9 +192,7 @@ export function SidebarNav({
             key={item.label}
             item={item}
             collapsed={collapsed}
-            {...(onNavigate
-              ? { onNavigate }
-              : {})}
+            {...(onNavigate ? { onNavigate } : {})}
           />
         ))}
       </nav>
@@ -221,15 +202,12 @@ export function SidebarNav({
       ====================================================== */}
 
       <div className="space-y-0.5 border-t border-sidebar-border p-2">
-
         {BOTTOM_NAV.map((item) => (
           <NavLink
             key={item.label}
             item={item}
             collapsed={collapsed}
-            {...(onNavigate
-              ? { onNavigate }
-              : {})}
+            {...(onNavigate ? { onNavigate } : {})}
           />
         ))}
 
@@ -239,15 +217,10 @@ export function SidebarNav({
 
         {!collapsed && (
           <p className="flex items-center gap-1.5 px-2.5 pt-2 text-[11px] text-sidebar-foreground/50">
-            <Activity
-              className="size-3"
-              aria-hidden="true"
-            />
-
+            <Activity className="size-3" aria-hidden="true" />
             InfraSetu Platform
           </p>
         )}
-
       </div>
     </div>
   );

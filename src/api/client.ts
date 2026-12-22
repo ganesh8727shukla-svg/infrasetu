@@ -43,8 +43,7 @@ export function setToken(token: string | null): void {
  * a readable message instead of "[object Object]".
  */
 function getApiErrorMessage(data: unknown): string {
-  const fallback =
-    "Unable to reach the InfraSetu service.";
+  const fallback = "Unable to reach the InfraSetu service.";
 
   if (!data || typeof data !== "object") {
     return fallback;
@@ -86,16 +85,12 @@ function getApiErrorMessage(data: unknown): string {
           ? error.loc
               .filter(
                 (value): value is string | number =>
-                  typeof value === "string" ||
-                  typeof value === "number",
+                  typeof value === "string" || typeof value === "number",
               )
               .join(".")
           : "";
 
-        const message =
-          typeof error.msg === "string"
-            ? error.msg
-            : "Invalid value.";
+        const message = typeof error.msg === "string" ? error.msg : "Invalid value.";
 
         if (location) {
           return `${location}: ${message}`;
@@ -103,10 +98,7 @@ function getApiErrorMessage(data: unknown): string {
 
         return message;
       })
-      .filter(
-        (message): message is string =>
-          typeof message === "string" && message.length > 0,
-      );
+      .filter((message): message is string => typeof message === "string" && message.length > 0);
 
     if (messages.length > 0) {
       return messages.join(", ");
@@ -140,10 +132,7 @@ function getApiErrorMessage(data: unknown): string {
   // "[object Object]".
   // ---------------------------------------------------------
 
-  if (
-    response.detail !== undefined &&
-    response.detail !== null
-  ) {
+  if (response.detail !== undefined && response.detail !== null) {
     try {
       return JSON.stringify(response.detail);
     } catch {
@@ -186,12 +175,8 @@ export async function request<T>(
   // Registration is also allowed without an existing token.
   // ---------------------------------------------------------
 
-  if (
-    token &&
-    path !== "/auth/login" &&
-    path !== "/auth/register"
-  ) {
-    headers.Authorization = `Bearer ${token}`;
+  if (token && path !== "/auth/login" && path !== "/auth/register") {
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   // ---------------------------------------------------------
@@ -228,10 +213,7 @@ export async function request<T>(
   let res: Response;
 
   try {
-    res = await fetch(
-      `${API_BASE_URL}${path}`,
-      requestInit,
-    );
+    res = await fetch(`${API_BASE_URL}${path}`, requestInit);
   } catch (error) {
     console.error("InfraSetu API request failed:", error);
 
@@ -247,8 +229,7 @@ export async function request<T>(
   // ---------------------------------------------------------
 
   if (!res.ok) {
-    let message =
-      "Unable to reach the InfraSetu service.";
+    let message = "Unable to reach the InfraSetu service.";
 
     try {
       const data: unknown = await res.json();
@@ -261,10 +242,7 @@ export async function request<T>(
       }
     }
 
-    console.error(
-      `InfraSetu API error ${res.status}:`,
-      message,
-    );
+    console.error(`InfraSetu API error ${res.status}:`, message);
 
     throw new ApiError(message, res.status);
   }
@@ -281,8 +259,7 @@ export async function request<T>(
   // SUCCESS RESPONSE
   // ---------------------------------------------------------
 
-  const contentType =
-    res.headers.get("content-type") || "";
+  const contentType = res.headers.get("content-type") || "";
 
   if (contentType.includes("application/json")) {
     return (await res.json()) as T;
@@ -299,10 +276,7 @@ export async function request<T>(
  *
  * Used only when VITE_USE_MOCK_DATA=true.
  */
-export function mockResponse<T>(
-  value: T,
-  delay = 320,
-): Promise<T> {
+export function mockResponse<T>(value: T, delay = 320): Promise<T> {
   return new Promise((resolve) => {
     setTimeout(() => resolve(value), delay);
   });

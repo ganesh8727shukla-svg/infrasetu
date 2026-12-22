@@ -1,11 +1,6 @@
 import type { Complaint, IssueType } from "@/types";
 import { createComplaint, runAutomatedPipeline, store } from "@/data/store";
-import {
-  isMock,
-  mockResponse,
-  request,
-  getToken,
-} from "./client";
+import { isMock, mockResponse, request, getToken } from "./client";
 
 export async function listComplaints(): Promise<Complaint[]> {
   if (isMock()) {
@@ -35,7 +30,7 @@ export async function submitComplaint(payload: {
   description: string;
   latitude: number;
   longitude: number;
-  imageUrl?: string;
+  imageUrl: string;
 }): Promise<Complaint> {
   if (isMock()) {
     return mockResponse(createComplaint(payload), 700);
@@ -53,27 +48,34 @@ export async function uploadImage(file: File): Promise<{
   mime: string;
   size: number;
 }> {
+  if (isMock()) {
+    return mockResponse(
+      {
+        id: `mock-${Date.now()}`,
+        url: URL.createObjectURL(file),
+        mime: file.type,
+        size: file.size,
+      },
+      250,
+    );
+  }
+
   const token = getToken();
 
   const formData = new FormData();
   formData.append("file", file);
 
-  const baseUrl =
-    (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ??
-    "/api";
+  const baseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "/api";
 
-  const response = await fetch(
-    `${baseUrl.replace(/\/$/, "")}/uploads`,
-    {
-      method: "POST",
-      headers: token
-        ? {
-            Authorization: `Bearer ${token}`,
-          }
-        : {},
-      body: formData,
-    },
-  );
+  const response = await fetch(`${baseUrl.replace(/\/$/, "")}/uploads`, {
+    method: "POST",
+    headers: token
+      ? {
+          Authorization: `Bearer ${token}`,
+        }
+      : {},
+    body: formData,
+  });
 
   if (!response.ok) {
     let message = "Image upload failed.";
@@ -84,7 +86,9 @@ export async function uploadImage(file: File): Promise<{
       if (data?.detail) {
         message = String(data.detail);
       }
-    } catch {}
+    } catch {
+      // The server may return a plain-text error body.
+    }
 
     throw new Error(message);
   }

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Camera, Home, ListChecks, UserRound } from "lucide-react";
 import { MobileShell } from "@/components/layout/MobileShell";
+import { RoleGate } from "@/components/auth/RoleGate";
 import type { MobileNavItem } from "@/components/layout/MobileShell";
 import { useMockStoreSync } from "@/hooks/useInfraData";
 
@@ -18,8 +19,10 @@ const NAV: MobileNavItem[] = [
 function CitizenLayout() {
   useMockStoreSync();
   return (
-    <MobileShell title="Citizen" subtitle="Report issues. Track resolution." items={NAV}>
-      <Outlet />
-    </MobileShell>
+    <RoleGate role="citizen">
+      <MobileShell title="Citizen" subtitle="Report issues. Track resolution." items={NAV}>
+        <Outlet />
+      </MobileShell>
+    </RoleGate>
   );
 }

@@ -1,4 +1,4 @@
-export type AssetType = "Road" | "Bridge" | "Flyover" | "Tunnel" | "Culvert";
+export type AssetType = "Road" | "Highway" | "Bridge" | "Flyover" | "Tunnel" | "Culvert";
 
 export type RiskLevel = "healthy" | "moderate" | "high" | "critical";
 
@@ -39,12 +39,7 @@ export type ComplaintStatus =
   | "Rejected";
 
 export type IssueType =
-  | "Pothole"
-  | "Crack"
-  | "Waterlogging"
-  | "Damaged barrier"
-  | "Road surface damage"
-  | "Other";
+  "Pothole" | "Crack" | "Waterlogging" | "Damaged barrier" | "Road surface damage" | "Other";
 
 export interface Complaint {
   id: string;
@@ -82,38 +77,64 @@ export interface RiskScore {
 }
 
 export type WorkOrderStatus =
-  | "Pending"
-  | "Assigned"
-  | "In Progress"
-  | "Verification"
-  | "Completed"
-  | "Exception Review";
+  "Pending" | "Assigned" | "In Progress" | "Verification" | "Completed" | "Exception Review";
 
-export type Priority = "Critical" | "High" | "Normal";
+export type Priority = "Critical" | "High" | "Moderate" | "Normal";
 
 export interface WorkOrder {
   id: string;
   assetId: string;
   complaintId?: string | undefined;
-  contractorId: string;
+  contractorId: string | null;
   issue: string;
   requiredAction: string;
   priority: Priority;
   status: WorkOrderStatus;
-  riskScore: number;
+  riskScore: number | null;
   createdAt: string;
-  deadline: string;
+  deadline: string | null;
   beforeImage?: string | undefined;
   afterImage?: string | undefined;
+  afterLatitude?: number | undefined;
+  afterLongitude?: number | undefined;
+  afterAccuracyM?: number | undefined;
+  afterCapturedAt?: string | null | undefined;
+  afterSha256?: string | null | undefined;
+  plannedQuantity?: number | null | undefined;
+  plannedUnit?: string | null | undefined;
+  plannedMaterials?: string | null | undefined;
+  workQuantity?: number | null | undefined;
+  workUnit?: string | null | undefined;
+  actualMaterials?: string | null | undefined;
+  quantityChecked?: boolean | undefined;
+  materialsChecked?: boolean | undefined;
+  inspectionRequired?: boolean | undefined;
+  inspectionStatus?: "Required" | "Passed" | "Failed" | "Not selected" | undefined;
+  inspectionNote?: string | null | undefined;
+  inspectionBy?: string | null | undefined;
+  inspectionAt?: string | null | undefined;
+  paymentReadiness?: "On hold" | "Ready for finance review" | undefined;
+  startedAt?: string | null | undefined;
+  completedAt?: string | null | undefined;
+  assetLatitude?: number | undefined;
+  assetLongitude?: number | undefined;
   notes?: string | undefined;
-  verificationStatus: "Not started" | "Analysing" | "Verified" | "Rejected";
+  verificationStatus:
+    "Not started" | "Analysing" | "Verified" | "Rejected" | "Needs Review" | "Failed";
   verificationConfidence?: number | undefined;
+  verificationReason?: string | null | undefined;
+  verificationBy?: string | null | undefined;
+  verifiedAt?: string | null | undefined;
 }
 
 export interface Contractor {
   id: string;
   name: string;
   licenseStatus: "ACTIVE" | "SUSPENDED" | "UNDER REVIEW";
+  licenseNumber?: string | null | undefined;
+  licenseReviewedAt?: string | null | undefined;
+  licenseReviewedBy?: string | null | undefined;
+  licenseReviewNote?: string | null | undefined;
   district: string;
   activeOrders: number;
   completedOrders: number;
@@ -132,26 +153,32 @@ export interface AuditLog {
   eventType: string;
   description: string;
   systemDecision: string;
-  metadata?: {
-    inputs?: { label: string; value: string }[] | undefined;
-    outputs?: { label: string; value: string }[] | undefined;
-    policy?: string | undefined;
-    action?: string | undefined;
-  } | undefined;
+  metadata?:
+    | {
+        inputs?: { label: string; value: string }[] | undefined;
+        outputs?: { label: string; value: string }[] | undefined;
+        policy?: string | undefined;
+        action?: string | undefined;
+      }
+    | undefined;
 }
 
 export interface SatelliteObservation {
   year: string;
   label: string;
   note: string;
+  source?: string | undefined;
+  imageryUrl?: string | undefined;
 }
 
 export interface SatelliteRecord {
+  source?: string | null | undefined;
+  isDemo?: boolean | undefined;
   assetId: string;
-  developmentStatus: string;
-  changeDetection: "Low" | "Moderate" | "High";
-  environmentalRisk: "Low" | "Moderate" | "High";
-  lastObservation: string;
+  developmentStatus: string | null;
+  changeDetection: "Low" | "Moderate" | "High" | null;
+  environmentalRisk: "Low" | "Moderate" | "High" | null;
+  lastObservation: string | null;
   timeline: SatelliteObservation[];
 }
 

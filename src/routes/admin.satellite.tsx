@@ -1,441 +1,213 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ExternalLink, Satellite, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
-import { Section } from "@/components/ui/section";
+import { Section, MetaItem } from "@/components/ui/section";
+import { Button } from "@/components/ui/button";
+import { CardSkeleton, EmptyState, ErrorState } from "@/components/ui/states";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAssets, useSatellite } from "@/hooks/useInfraData";
+import { formatDate } from "@/utils/format";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/satellite")({
   head: () =>
     seo(
       "Satellite Intelligence",
-      "Satellite-based infrastructure monitoring, change detection and environmental risk intelligence.",
+      "Asset-linked Earth observation records and satellite provider status.",
     ),
   component: SatelliteIntelligencePage,
 });
 
 function SatelliteIntelligencePage() {
+  const assets = useAssets();
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+
+  useEffect(() => {
+    if (!selectedAssetId && assets.data?.[0]) setSelectedAssetId(assets.data[0].id);
+  }, [assets.data, selectedAssetId]);
+
+  const selectedAsset = assets.data?.find((asset) => asset.id === selectedAssetId);
+  const satellite = useSatellite(selectedAssetId);
+
+  if (assets.isError) {
+    return (
+      <>
+        <PageHeader
+          title="Satellite intelligence"
+          crumbs={[{ label: "Admin", to: "/admin/dashboard" }, { label: "Satellite Intelligence" }]}
+        />
+        <ErrorState onRetry={() => void assets.refetch()} />
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
-        title="Satellite Intelligence"
-        subtitle="Satellite-based monitoring and change detection for infrastructure assets."
-        crumbs={[
-          { label: "Admin", to: "/admin/dashboard" },
-          { label: "Satellite Intelligence" },
-        ]}
+        title="Satellite intelligence"
+        subtitle="Asset-linked Earth observation records, source status and review history."
+        crumbs={[{ label: "Admin", to: "/admin/dashboard" }, { label: "Satellite Intelligence" }]}
       />
 
-      <div className="space-y-6">
-        {/* Development Status */}
-        <Section
-          title="Satellite Intelligence Module"
-          description="Earth observation signals layered on top of the InfraSetu asset registry."
-        >
-          <div className="rounded-xl border border-border bg-background p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <div className="mb-3 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">
-                  Module under development
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+          <div className="flex items-start gap-3">
+            <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">{satellite.data?.isDemo === false ? "Imported Earth observation records" : "No live Earth-observation provider is configured"}</p>
+              <p className="mt-1 text-sm leading-5 opacity-90">
+                {satellite.data?.isDemo === false
+                  ? `Source: ${satellite.data.source}. Open the provider links in the history for imagery.`
+                  : "Local development records may contain simulated observations."}
+              </p>
+            </div>
+          </div>
+          <a
+            className="inline-flex items-center gap-1.5 text-sm font-medium underline underline-offset-4"
+            href="https://bhuvan.nrsc.gov.in/wiki/index.php/Information_for_Developers"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Bhuvan service documentation <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        </div>
+
+        {assets.isLoading ? (
+          <CardSkeleton className="h-24" />
+        ) : !selectedAsset ? (
+          <EmptyState
+            icon={<Satellite className="size-5" aria-hidden="true" />}
+            title="No infrastructure assets available"
+            description="Import an authorized asset dataset before viewing asset-linked observations."
+          />
+        ) : (
+          <>
+            <Section
+              title="Asset observation record"
+              description="Select an asset to review its current database record and observation timeline."
+              actions={
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/admin/assets/$assetId" params={{ assetId: selectedAsset.id }}>
+                    Open asset passport
+                  </Link>
+                </Button>
+              }
+            >
+              <div className="grid gap-5 lg:grid-cols-[minmax(240px,1fr)_2fr]">
+                <div className="space-y-4">
+                  <label
+                    className="block space-y-1.5 text-sm font-medium"
+                    htmlFor="satellite-asset"
+                  >
+                    Infrastructure asset
+                    <Select value={selectedAssetId} onValueChange={setSelectedAssetId}>
+                      <SelectTrigger id="satellite-asset" aria-label="Select infrastructure asset">
+                        <SelectValue placeholder="Select an asset" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(assets.data ?? []).map((asset) => (
+                          <SelectItem key={asset.id} value={asset.id}>
+                            {asset.assetCode} · {asset.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <div className="rounded-md border border-border bg-muted/20 p-3">
+                    <p className="text-sm font-semibold">{selectedAsset.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {selectedAsset.location} · {selectedAsset.assetCode}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Record source: {satellite.data?.source ?? "development database"}
+                    </p>
+                  </div>
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight">
-                  Satellite monitoring is being developed
-                </h2>
-
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  InfraSetu will integrate satellite and Earth-observation
-                  data to continuously monitor infrastructure assets,
-                  identify changes around critical locations and provide
-                  additional evidence for infrastructure risk assessment.
-                </p>
+                {satellite.isError ? (
+                  <ErrorState onRetry={() => void satellite.refetch()} />
+                ) : satellite.isLoading || !satellite.data ? (
+                  <CardSkeleton className="h-40" />
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <Metric
+                      label="Development status"
+                      value={satellite.data.developmentStatus ?? "Not reported"}
+                    />
+                    <Metric
+                      label="Change detection"
+                      value={satellite.data.changeDetection ?? "Not reported"}
+                    />
+                    <Metric
+                      label="Environmental risk"
+                      value={satellite.data.environmentalRisk ?? "Not reported"}
+                    />
+                    <Metric
+                      label="Last observation date"
+                      value={
+                        satellite.data.lastObservation
+                          ? formatDate(satellite.data.lastObservation)
+                          : "Not reported"
+                      }
+                    />
+                  </div>
+                )}
               </div>
+            </Section>
 
-              <div className="rounded-lg border border-border bg-muted/30 px-5 py-4 lg:min-w-[220px]">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Current status
-                </p>
-                <p className="mt-1 text-lg font-semibold">
-                  Data integration in progress
-                </p>
-              </div>
-            </div>
-          </div>
-        </Section>
-
-        {/* What we are building */}
-        <Section
-          title="What we are building"
-          description="The planned satellite intelligence workflow for InfraSetu."
-        >
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <FeatureCard
-              number="01"
-              title="Satellite Data Acquisition"
-              description="Collect periodic Earth-observation imagery and relevant satellite-derived datasets for registered infrastructure locations."
-            />
-
-            <FeatureCard
-              number="02"
-              title="Asset-Level Monitoring"
-              description="Link satellite observations with the existing InfraSetu asset registry using asset location and geographic coordinates."
-            />
-
-            <FeatureCard
-              number="03"
-              title="Change Detection"
-              description="Compare observations over time to identify significant changes around roads, bridges, waterways and other infrastructure."
-            />
-
-            <FeatureCard
-              number="04"
-              title="Environmental Risk"
-              description="Analyse surrounding environmental conditions such as water accumulation, vegetation changes, land-use changes and terrain-related signals."
-            />
-
-            <FeatureCard
-              number="05"
-              title="Infrastructure Evidence"
-              description="Use satellite observations as an additional evidence layer alongside citizen complaints, AI image detection and inspection data."
-            />
-
-            <FeatureCard
-              number="06"
-              title="Risk Intelligence"
-              description="Feed relevant satellite indicators into the InfraSetu risk engine to improve asset-level risk assessment and prioritisation."
-            />
-          </div>
-        </Section>
-
-        {/* Planned workflow */}
-        <Section
-          title="Planned satellite intelligence workflow"
-          description="How satellite information will become actionable infrastructure intelligence."
-        >
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-            <WorkflowCard
-              step="1"
-              title="Acquire"
-              description="Obtain satellite observations for registered asset locations."
-            />
-
-            <WorkflowCard
-              step="2"
-              title="Process"
-              description="Prepare imagery and derive relevant geographic indicators."
-            />
-
-            <WorkflowCard
-              step="3"
-              title="Compare"
-              description="Compare current observations with historical observations."
-            />
-
-            <WorkflowCard
-              step="4"
-              title="Assess"
-              description="Generate change and environmental risk indicators."
-            />
-
-            <WorkflowCard
-              step="5"
-              title="Act"
-              description="Use the intelligence to support inspection and maintenance decisions."
-            />
-          </div>
-        </Section>
-
-        {/* Data that will be covered */}
-        <Section
-          title="Data that will be covered"
-          description="Planned data layers and indicators."
-        >
-          <div className="overflow-hidden rounded-xl border border-border">
-            <div className="grid grid-cols-1 border-b border-border bg-muted/40 px-5 py-3 text-sm font-semibold md:grid-cols-3">
-              <div>Data layer</div>
-              <div className="hidden md:block">Purpose</div>
-              <div className="hidden md:block">Planned output</div>
-            </div>
-
-            <DataRow
-              title="Satellite imagery"
-              purpose="Observe asset surroundings"
-              output="Latest observation"
-            />
-
-            <DataRow
-              title="Historical imagery"
-              purpose="Compare infrastructure surroundings over time"
-              output="Change history"
-            />
-
-            <DataRow
-              title="Change detection"
-              purpose="Identify significant geographic changes"
-              output="Change level"
-            />
-
-            <DataRow
-              title="Environmental indicators"
-              purpose="Identify environmental stress signals"
-              output="Environmental risk"
-            />
-
-            <DataRow
-              title="Geographic location"
-              purpose="Connect satellite observations to assets"
-              output="Asset-linked observation"
-            />
-
-            <DataRow
-              title="Observation date"
-              purpose="Track when satellite evidence was captured"
-              output="Last observation"
-            />
-          </div>
-        </Section>
-
-        {/* Integration with InfraSetu */}
-        <Section
-          title="Integration with InfraSetu"
-          description="Satellite intelligence will complement the existing infrastructure monitoring pipeline."
-        >
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <IntegrationCard
-              title="Citizen Complaints"
-              description="Ground-level reports submitted by citizens."
-            />
-
-            <IntegrationCard
-              title="AI Detection"
-              description="Computer-vision analysis of uploaded infrastructure images."
-            />
-
-            <IntegrationCard
-              title="Risk Engine"
-              description="Combines multiple infrastructure risk indicators."
-            />
-
-            <IntegrationCard
-              title="Satellite Intelligence"
-              description="Independent geographic and environmental evidence."
-            />
-          </div>
-
-          <div className="mt-5 rounded-xl border border-border bg-muted/20 p-5">
-            <p className="text-sm font-semibold">
-              Planned decision pipeline
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-              <PipelineItem label="Asset" />
-              <Arrow />
-              <PipelineItem label="Satellite Observation" />
-              <Arrow />
-              <PipelineItem label="Change Detection" />
-              <Arrow />
-              <PipelineItem label="Risk Assessment" />
-              <Arrow />
-              <PipelineItem label="Inspection / Action" />
-            </div>
-          </div>
-        </Section>
-
-        {/* Current implementation */}
-        <Section
-          title="Current implementation status"
-          description="Development roadmap for the satellite intelligence module."
-        >
-          <div className="space-y-3">
-            <StatusRow
-              title="Satellite data model"
-              status="Planned"
-            />
-
-            <StatusRow
-              title="Asset-to-satellite geographic mapping"
-              status="Planned"
-            />
-
-            <StatusRow
-              title="Historical observation storage"
-              status="Planned"
-            />
-
-            <StatusRow
-              title="Change detection pipeline"
-              status="In development"
-            />
-
-            <StatusRow
-              title="Environmental risk indicators"
-              status="Planned"
-            />
-
-            <StatusRow
-              title="Satellite intelligence dashboard"
-              status="Current demo"
-            />
-
-            <StatusRow
-              title="Integration with InfraSetu risk engine"
-              status="Planned"
-            />
-          </div>
-        </Section>
-
-        {/* Demo note */}
-        <div className="rounded-xl border border-border bg-muted/20 p-6">
-          <p className="text-sm font-semibold">
-            Demo note
-          </p>
-
-          <p className="mt-2 max-w-4xl text-sm leading-6 text-muted-foreground">
-            This module is currently presented as a development preview.
-            Satellite data integration is being developed and will be
-            connected to the InfraSetu asset registry once the observation
-            pipeline is completed. The current page intentionally does not
-            display placeholder satellite observations or fabricated satellite
-            results.
-          </p>
-        </div>
+            <Section
+              title="Observation history"
+              description="Review the dates, notes and source links for each observation."
+            >
+              {satellite.isLoading ? (
+                <CardSkeleton className="h-40" />
+              ) : satellite.data?.timeline.length ? (
+                <ol className="space-y-3">
+                  {satellite.data.timeline.map((observation, index) => (
+                    <li
+                      key={`${observation.year}-${index}`}
+                      className="flex gap-3 rounded-md border border-border p-4"
+                    >
+                      <span className="min-w-14 text-sm font-semibold">{observation.year}</span>
+                      <div>
+                        <p className="text-sm font-medium">{observation.label}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{observation.note}</p>
+                        {observation.source && <p className="mt-1 text-xs">Source: {observation.source}</p>}
+                        {observation.imageryUrl && (
+                          <a href={observation.imageryUrl} target="_blank" rel="noreferrer" className="text-sm text-primary underline">
+                            Open provider imagery
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <EmptyState
+                  icon={<Satellite className="size-5" aria-hidden="true" />}
+                  title="No observation records"
+                  description="No satellite history is stored for this asset."
+                />
+              )}
+            </Section>
+          </>
+        )}
       </div>
     </>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Components                                                                 */
-/* -------------------------------------------------------------------------- */
-
-function FeatureCard({
-  number,
-  title,
-  description,
-}: {
-  number: string;
-  title: string;
-  description: string;
-}) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-background p-5 transition-shadow hover:shadow-sm">
-      <div className="flex items-start gap-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-xs font-semibold">
-          {number}
-        </div>
-
-        <div>
-          <h3 className="font-semibold">{title}</h3>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {description}
-          </p>
-        </div>
-      </div>
+    <div className="rounded-md border border-border bg-background p-3">
+      <MetaItem label={label} value={value} />
     </div>
-  );
-}
-
-function WorkflowCard({
-  step,
-  title,
-  description,
-}: {
-  step: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-background p-5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Step {step}
-      </p>
-
-      <h3 className="mt-2 font-semibold">{title}</h3>
-
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        {description}
-      </p>
-    </div>
-  );
-}
-
-function DataRow({
-  title,
-  purpose,
-  output,
-}: {
-  title: string;
-  purpose: string;
-  output: string;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-2 border-b border-border px-5 py-4 last:border-b-0 md:grid-cols-3">
-      <div className="text-sm font-medium">{title}</div>
-
-      <div className="text-sm text-muted-foreground">
-        {purpose}
-      </div>
-
-      <div className="text-sm text-muted-foreground">
-        {output}
-      </div>
-    </div>
-  );
-}
-
-function IntegrationCard({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-background p-5">
-      <h3 className="font-semibold">{title}</h3>
-
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        {description}
-      </p>
-    </div>
-  );
-}
-
-function StatusRow({
-  title,
-  status,
-}: {
-  title: string;
-  status: "Planned" | "In development" | "Current demo";
-}) {
-  const statusClasses =
-    status === "Current demo"
-      ? "border-blue-200 bg-blue-50 text-blue-700"
-      : status === "In development"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
-        : "border-border bg-muted/40 text-muted-foreground";
-
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-sm font-medium">{title}</span>
-
-      <span
-        className={`inline-flex w-fit rounded-full border px-3 py-1 text-xs font-medium ${statusClasses}`}
-      >
-        {status}
-      </span>
-    </div>
-  );
-}
-
-function PipelineItem({ label }: { label: string }) {
-  return (
-    <span className="rounded-lg border border-border bg-background px-3 py-2 font-medium">
-      {label}
-    </span>
-  );
-}
-
-function Arrow() {
-  return (
-    <span className="text-muted-foreground">→</span>
   );
 }

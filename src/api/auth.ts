@@ -30,9 +30,9 @@ export type RegisterPayload = {
   name: string;
   password: string;
   role: "citizen" | "contractor";
-  organisation?: string;
-  district?: string;
-  licenseNumber?: string;
+  organisation?: string | undefined;
+  district?: string | undefined;
+  licenseNumber?: string | undefined;
 };
 
 export async function login(payload: {
@@ -46,10 +46,7 @@ export async function login(payload: {
     setToken("mock-jwt-token");
 
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        USER_KEY,
-        JSON.stringify(user),
-      );
+      window.localStorage.setItem(USER_KEY, JSON.stringify(user));
     }
 
     return mockResponse(user, 600);
@@ -66,15 +63,11 @@ export async function login(payload: {
   setToken(res.access_token);
 
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      USER_KEY,
-      JSON.stringify(res.user),
-    );
+    window.localStorage.setItem(USER_KEY, JSON.stringify(res.user));
   }
 
   return res.user;
 }
-
 
 /*
  * REGISTER
@@ -91,29 +84,18 @@ export async function login(payload: {
  *
  *   response.user.id
  */
-export async function register(
-  payload: RegisterPayload,
-): Promise<AppUser> {
+export async function register(payload: RegisterPayload): Promise<AppUser> {
   if (isMock()) {
     const mockUser: AppUser = {
       id:
         payload.role === "citizen"
-          ? `USR-${Math.random()
-              .toString(16)
-              .slice(2, 10)
-              .toUpperCase()}`
-          : `CON-${Math.random()
-              .toString(16)
-              .slice(2, 10)
-              .toUpperCase()}`,
+          ? `USR-${Math.random().toString(16).slice(2, 10).toUpperCase()}`
+          : `CON-${Math.random().toString(16).slice(2, 10).toUpperCase()}`,
 
       name: payload.name,
       role: payload.role,
       organisation:
-        payload.organisation ||
-        (payload.role === "citizen"
-          ? "Citizen"
-          : "Empanelled Contractor"),
+        payload.organisation || (payload.role === "citizen" ? "Citizen" : "Empanelled Contractor"),
     };
 
     return mockResponse(mockUser, 600);
@@ -138,7 +120,6 @@ export async function register(
   return res.user;
 }
 
-
 export async function me(): Promise<AppUser | null> {
   if (isMock()) {
     if (typeof window === "undefined") {
@@ -147,9 +128,7 @@ export async function me(): Promise<AppUser | null> {
 
     const raw = window.localStorage.getItem(USER_KEY);
 
-    return raw
-      ? (JSON.parse(raw) as AppUser)
-      : null;
+    return raw ? (JSON.parse(raw) as AppUser) : null;
   }
 
   try {
@@ -164,7 +143,6 @@ export async function me(): Promise<AppUser | null> {
     return null;
   }
 }
-
 
 export async function logout(): Promise<void> {
   try {

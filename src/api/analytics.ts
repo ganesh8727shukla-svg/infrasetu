@@ -9,13 +9,28 @@ import { isMock, mockResponse, request } from "./client";
 
 export interface OverviewAnalytics {
   totalAssets: number;
-  healthyAssets: number;
-  moderateAssets: number;
-  highRiskAssets: number;
-  criticalAssets: number;
-  openComplaints: number;
+  totalTrend: string;
+  healthy: number;
+  healthyPct: string;
+  highRisk: number;
+  highRiskPct: string;
+  critical: number;
+  criticalPct: string;
   activeWorkOrders: number;
-  completedWorkOrders: number;
+  pendingVerification: number;
+}
+
+interface OverviewResponse {
+  totalAssets: number;
+  totalTrend: string;
+  healthy: number;
+  healthyPct: number;
+  highRisk: number;
+  highRiskPct: number;
+  critical: number;
+  criticalPct: number;
+  activeWorkOrders: number;
+  pendingVerification: number;
 }
 
 export interface HealthDistributionItem {
@@ -86,17 +101,18 @@ export async function getOverview() {
     return mockResponse(overview);
   }
 
-  return request<OverviewAnalytics>(
-    "/analytics/overview",
-  );
+  const data = await request<OverviewResponse>("/analytics/overview");
+  return {
+    ...data,
+    healthyPct: `${data.healthyPct.toFixed(1)}%`,
+    highRiskPct: `${data.highRiskPct.toFixed(1)}%`,
+    criticalPct: `${data.criticalPct.toFixed(1)}%`,
+  } satisfies OverviewAnalytics;
 }
 
 export async function getHealthAnalytics() {
   if (isMock()) {
-    const {
-      healthDistribution,
-      healthTrend,
-    } = await import("@/data/mock");
+    const { healthDistribution, healthTrend } = await import("@/data/mock");
 
     return mockResponse({
       distribution: healthDistribution,
@@ -104,9 +120,7 @@ export async function getHealthAnalytics() {
     });
   }
 
-  return request<HealthAnalyticsResponse>(
-    "/analytics/health",
-  );
+  return request<HealthAnalyticsResponse>("/analytics/health");
 }
 
 export async function getRiskAnalytics() {
@@ -118,19 +132,13 @@ export async function getRiskAnalytics() {
     });
   }
 
-  return request<RiskAnalyticsResponse>(
-    "/analytics/risk",
-  );
+  return request<RiskAnalyticsResponse>("/analytics/risk");
 }
 
 export async function getWorkOrderAnalytics() {
   if (isMock()) {
-    const {
-      workOrderTrend,
-      verificationRate,
-      repairTime,
-      expenditure,
-    } = await import("@/data/mock");
+    const { workOrderTrend, verificationRate, repairTime, expenditure } =
+      await import("@/data/mock");
 
     return mockResponse({
       trend: workOrderTrend,
@@ -140,7 +148,5 @@ export async function getWorkOrderAnalytics() {
     });
   }
 
-  return request<WorkOrderAnalyticsResponse>(
-    "/analytics/work-orders",
-  );
+  return request<WorkOrderAnalyticsResponse>("/analytics/work-orders");
 }

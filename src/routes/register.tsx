@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  CheckCircle2,
-  HardHat,
-  Loader2,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { CheckCircle2, HardHat, Loader2, ShieldCheck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,11 +13,7 @@ import { seo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/register")({
-  head: () =>
-    seo(
-      "Register",
-      "Register as a citizen or empanelled contractor on InfraSetu.",
-    ),
+  head: () => seo("Register", "Register as a citizen or empanelled contractor on InfraSetu."),
   component: RegisterPage,
 });
 
@@ -112,32 +102,7 @@ function RegisterPage() {
       }
 
       if (!cleanLicenseNumber) {
-        setError(
-          "Registration / License number is required for contractors.",
-        );
-        return;
-      }
-
-      /*
-       * Required format:
-       *
-       * LIC-MH-2026-1234
-       *
-       * LIC  = fixed prefix
-       * MH   = two uppercase letters
-       * 2026 = four digit year
-       * 1234 = four digit registration number
-       *
-       * Total length = 16 characters
-       */
-
-      const licensePattern =
-        /^LIC-[A-Z]{2}-[0-9]{4}-[0-9]{4}$/;
-
-      if (!licensePattern.test(cleanLicenseNumber)) {
-        setError(
-          "Invalid license format. Use format: LIC-MH-2026-1234",
-        );
+        setError("Registration / License number is required for contractors.");
         return;
       }
     }
@@ -156,13 +121,9 @@ function RegisterPage() {
 
         organisation: cleanOrganisation || undefined,
 
-        district: isContractor
-          ? cleanDistrict || undefined
-          : undefined,
+        district: isContractor ? cleanDistrict || undefined : undefined,
 
-        licenseNumber: isContractor
-          ? cleanLicenseNumber || undefined
-          : undefined,
+        licenseNumber: isContractor ? cleanLicenseNumber || undefined : undefined,
       });
 
       // =======================================================
@@ -172,9 +133,7 @@ function RegisterPage() {
       const generatedUserId = registeredUser?.id;
 
       if (!generatedUserId) {
-        throw new Error(
-          "Registration succeeded but no user ID was returned.",
-        );
+        throw new Error("Registration succeeded but no user ID was returned.");
       }
 
       /*
@@ -208,19 +167,16 @@ function RegisterPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-
       {/* =====================================================
           LEFT GOVERNMENT PANEL
       ===================================================== */}
 
       <aside className="hidden flex-col justify-between bg-navy p-10 text-navy-foreground lg:flex">
-
         <Link to="/landing">
           <BrandMark />
         </Link>
 
         <div>
-
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-navy-foreground/60">
             Public Works Department
           </p>
@@ -230,13 +186,11 @@ function RegisterPage() {
           </h1>
 
           <p className="mt-4 max-w-md text-sm leading-6 text-navy-foreground/75">
-            {APP_NAME} connects citizens, government authorities
-            and verified contractors through a transparent
-            infrastructure lifecycle.
+            {APP_NAME} connects citizens, government authorities and verified contractors through a
+            transparent infrastructure lifecycle.
           </p>
 
           <div className="mt-8 space-y-4">
-
             <VerificationPoint
               title="Citizen reporting"
               body="Submit geotagged infrastructure issues and follow their progress."
@@ -251,15 +205,12 @@ function RegisterPage() {
               title="Government controlled access"
               body="Government officers continue to use authorised sign-in credentials."
             />
-
           </div>
-
         </div>
 
         <p className="text-xs text-navy-foreground/60">
           {APP_NAME} · Infrastructure Intelligence Platform
         </p>
-
       </aside>
 
       {/* =====================================================
@@ -267,9 +218,7 @@ function RegisterPage() {
       ===================================================== */}
 
       <main className="flex items-center justify-center bg-background px-4 py-10 sm:px-6">
-
         <div className="w-full max-w-md">
-
           {/* MOBILE BRAND */}
 
           <div className="lg:hidden">
@@ -281,7 +230,6 @@ function RegisterPage() {
           {/* TITLE */}
 
           <div className="mt-6">
-
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
               Create an account
             </h2>
@@ -289,7 +237,6 @@ function RegisterPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               Select the account type appropriate for your role.
             </p>
-
           </div>
 
           {/* =================================================
@@ -297,15 +244,12 @@ function RegisterPage() {
           ================================================= */}
 
           <fieldset className="mt-6">
-
             <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Account type
             </legend>
 
             <div className="grid gap-2 sm:grid-cols-2">
-
               {ROLES.map((item) => {
-
                 const Icon = item.icon;
                 const selected = item.role === role;
 
@@ -332,7 +276,6 @@ function RegisterPage() {
                         : "border-border bg-card hover:border-primary/40",
                     )}
                   >
-
                     <span
                       className={cn(
                         "flex size-8 shrink-0 items-center justify-center rounded-md",
@@ -341,16 +284,10 @@ function RegisterPage() {
                           : "bg-muted text-muted-foreground",
                       )}
                     >
-
-                      <Icon
-                        className="size-4"
-                        aria-hidden="true"
-                      />
-
+                      <Icon className="size-4" aria-hidden="true" />
                     </span>
 
                     <span className="leading-tight">
-
                       <span className="block text-sm font-medium text-foreground">
                         {item.label}
                       </span>
@@ -358,51 +295,35 @@ function RegisterPage() {
                       <span className="mt-0.5 block text-xs text-muted-foreground">
                         {item.hint}
                       </span>
-
                     </span>
-
                   </button>
                 );
               })}
-
             </div>
-
           </fieldset>
 
           {/* =================================================
               FORM
           ================================================= */}
 
-          <form
-            className="mt-6 space-y-4"
-            onSubmit={(e) => void onSubmit(e)}
-          >
-
+          <form className="mt-6 space-y-4" onSubmit={(e) => void onSubmit(e)}>
             {/* =================================================
                 NAME
             ================================================= */}
 
             <div className="space-y-1.5">
-
               <Label htmlFor="name">
-                {isContractor
-                  ? "Authorised representative name"
-                  : "Full name"}
+                {isContractor ? "Authorised representative name" : "Full name"}
               </Label>
 
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={
-                  isContractor
-                    ? "Enter representative name"
-                    : "Enter your full name"
-                }
+                placeholder={isContractor ? "Enter representative name" : "Enter your full name"}
                 autoComplete="name"
                 required
               />
-
             </div>
 
             {/* =================================================
@@ -411,74 +332,50 @@ function RegisterPage() {
 
             {isContractor && (
               <>
-
                 {/* VERIFICATION INFO */}
 
                 <div className="rounded-lg border border-border bg-muted/40 p-4">
-
                   <div className="flex gap-3">
-
-                    <ShieldCheck
-                      className="mt-0.5 size-5 shrink-0 text-primary"
-                    />
+                    <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
 
                     <div>
-
-                      <p className="text-sm font-medium text-foreground">
-                        Contractor verification
-                      </p>
+                      <p className="text-sm font-medium text-foreground">Contractor verification</p>
 
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        Provide your organisation, operating
-                        district and registration/license number
-                        for contractor verification.
+                        Provide your organisation, operating district and registration/license
+                        number for contractor verification.
                       </p>
-
                     </div>
-
                   </div>
-
                 </div>
 
                 {/* ORGANISATION */}
 
                 <div className="space-y-1.5">
-
-                  <Label htmlFor="organisation">
-                    Organisation / Company name
-                  </Label>
+                  <Label htmlFor="organisation">Organisation / Company name</Label>
 
                   <Input
                     id="organisation"
                     value={organisation}
-                    onChange={(e) =>
-                      setOrganisation(e.target.value)
-                    }
+                    onChange={(e) => setOrganisation(e.target.value)}
                     placeholder="e.g. Apex Infrastructure Pvt. Ltd."
                     autoComplete="organization"
                     required
                   />
-
                 </div>
 
                 {/* DISTRICT */}
 
                 <div className="space-y-1.5">
-
-                  <Label htmlFor="district">
-                    Operating district
-                  </Label>
+                  <Label htmlFor="district">Operating district</Label>
 
                   <Input
                     id="district"
                     value={district}
-                    onChange={(e) =>
-                      setDistrict(e.target.value)
-                    }
+                    onChange={(e) => setDistrict(e.target.value)}
                     placeholder="e.g. Thane"
                     required
                   />
-
                 </div>
 
                 {/* =================================================
@@ -486,44 +383,29 @@ function RegisterPage() {
                 ================================================= */}
 
                 <div className="space-y-1.5">
-
-                  <Label htmlFor="licenseNumber">
-                    Registration / License number
-                  </Label>
+                  <Label htmlFor="licenseNumber">Registration / License number</Label>
 
                   <Input
                     id="licenseNumber"
                     type="text"
                     value={licenseNumber}
                     onChange={(e) => {
-                      const value =
-                        e.target.value.toUpperCase();
+                      const value = e.target.value.toUpperCase();
 
-                      // IMPORTANT:
-                      // LIC-MH-2026-1234 = 16 characters
-                      if (value.length <= 16) {
-                        setLicenseNumber(value);
-                      }
+                      setLicenseNumber(value.slice(0, 100));
                     }}
-                    placeholder="LIC-MH-2026-1234"
-                    maxLength={16}
+                    placeholder="Enter the number on your official registration document"
+                    maxLength={100}
                     autoComplete="off"
                     required
                     aria-describedby="license-format"
                   />
 
-                  <p
-                    id="license-format"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Format:{" "}
-                    <span className="font-medium text-foreground">
-                      LIC-MH-2026-1234
-                    </span>
+                  <p id="license-format" className="text-xs text-muted-foreground">
+                    Provide the number exactly as issued. An officer must verify it before your
+                    organisation can receive or perform work orders.
                   </p>
-
                 </div>
-
               </>
             )}
 
@@ -533,23 +415,17 @@ function RegisterPage() {
 
             {!isContractor && (
               <div className="space-y-1.5">
-
                 <Label htmlFor="citizenOrganisation">
                   Organisation / Area
-                  <span className="ml-1 text-muted-foreground">
-                    (optional)
-                  </span>
+                  <span className="ml-1 text-muted-foreground">(optional)</span>
                 </Label>
 
                 <Input
                   id="citizenOrganisation"
                   value={organisation}
-                  onChange={(e) =>
-                    setOrganisation(e.target.value)
-                  }
+                  onChange={(e) => setOrganisation(e.target.value)}
                   placeholder="e.g. Maharashtra"
                 />
-
               </div>
             )}
 
@@ -558,27 +434,19 @@ function RegisterPage() {
             ================================================= */}
 
             <div className="space-y-1.5">
-
-              <Label htmlFor="password">
-                Password
-              </Label>
+              <Label htmlFor="password">Password</Label>
 
               <Input
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) =>
-                  setPassword(e.target.value)
-                }
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 8 characters"
                 autoComplete="new-password"
                 required
               />
 
-              <p className="text-xs text-muted-foreground">
-                Use at least 8 characters.
-              </p>
-
+              <p className="text-xs text-muted-foreground">Use at least 8 characters.</p>
             </div>
 
             {/* =================================================
@@ -586,23 +454,17 @@ function RegisterPage() {
             ================================================= */}
 
             <div className="space-y-1.5">
-
-              <Label htmlFor="confirmPassword">
-                Confirm password
-              </Label>
+              <Label htmlFor="confirmPassword">Confirm password</Label>
 
               <Input
                 id="confirmPassword"
                 type="password"
                 value={confirmPassword}
-                onChange={(e) =>
-                  setConfirmPassword(e.target.value)
-                }
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
                 autoComplete="new-password"
                 required
               />
-
             </div>
 
             {/* =================================================
@@ -622,27 +484,15 @@ function RegisterPage() {
                 SUBMIT
             ================================================= */}
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={pending}
-            >
-
-              {pending && (
-                <Loader2
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
 
               {pending
                 ? "Creating account..."
                 : isContractor
                   ? "Register contractor"
                   : "Register citizen"}
-
             </Button>
-
           </form>
 
           {/* =================================================
@@ -650,47 +500,29 @@ function RegisterPage() {
           ================================================= */}
 
           <div className="mt-6 border-t border-border pt-5 text-center">
+            <p className="text-sm text-muted-foreground">Already have an account?</p>
 
-            <p className="text-sm text-muted-foreground">
-              Already have an account?
-            </p>
-
-            <Button
-              variant="outline"
-              className="mt-2"
-              asChild
-            >
-              <Link to="/login">
-                Sign in
-              </Link>
+            <Button variant="outline" className="mt-2" asChild>
+              <Link to="/login">Sign in</Link>
             </Button>
-
           </div>
 
           {/* GOVERNMENT MESSAGE */}
 
           <p className="mt-5 text-center text-xs text-muted-foreground">
-            Government officers use authorised credentials
-            and do not register through this public form.
+            Government officers use authorised credentials and do not register through this public
+            form.
           </p>
 
           {/* BACK */}
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
-
-            <Link
-              to="/landing"
-              className="hover:text-primary hover:underline"
-            >
+            <Link to="/landing" className="hover:text-primary hover:underline">
               Back to overview
             </Link>
-
           </p>
-
         </div>
-
       </main>
-
     </div>
   );
 }
@@ -699,32 +531,16 @@ function RegisterPage() {
    VERIFICATION POINT
 ============================================================= */
 
-function VerificationPoint({
-  title,
-  body,
-}: {
-  title: string;
-  body: string;
-}) {
+function VerificationPoint({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex gap-3">
-
-      <CheckCircle2
-        className="mt-0.5 size-4 shrink-0"
-      />
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
 
       <div>
+        <p className="text-sm font-medium">{title}</p>
 
-        <p className="text-sm font-medium">
-          {title}
-        </p>
-
-        <p className="mt-0.5 text-xs leading-5 text-navy-foreground/65">
-          {body}
-        </p>
-
+        <p className="mt-0.5 text-xs leading-5 text-navy-foreground/65">{body}</p>
       </div>
-
     </div>
   );
 }

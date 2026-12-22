@@ -101,9 +101,9 @@ function LandingPage() {
           <Button variant="ghost" className="text-navy-foreground hover:bg-navy-2" asChild>
             <Link to="/login">Sign in</Link>
           </Button>
-<Button asChild>
-  <Link to="/register">Register</Link>
-</Button>
+          <Button asChild>
+            <Link to="/register">Register</Link>
+          </Button>
         </nav>
       </header>
 
@@ -223,7 +223,9 @@ function LandingPage() {
 
       <footer className="border-t border-border bg-card px-4 py-8 sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} {APP_NAME} · Public Works Department</p>
+          <p>
+            © {new Date().getFullYear()} {APP_NAME} · Public Works Department
+          </p>
           <nav aria-label="Footer" className="flex gap-4">
             <Link to="/login" className="hover:text-primary hover:underline">
               Sign in

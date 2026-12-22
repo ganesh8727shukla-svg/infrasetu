@@ -25,7 +25,10 @@ import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/work-orders/")({
   head: () =>
-    seo("Work orders", "Automated and manual maintenance work orders with priority, contractor and verification state."),
+    seo(
+      "Work orders",
+      "Automated and manual maintenance work orders with priority, contractor and verification state.",
+    ),
   component: WorkOrdersPage,
 });
 
@@ -44,7 +47,8 @@ function WorkOrdersPage() {
   const [priority, setPriority] = useState("all");
 
   const rows = (workOrders.data ?? []).filter(
-    (w) => (status === "all" || w.status === status) && (priority === "all" || w.priority === priority),
+    (w) =>
+      (status === "all" || w.status === status) && (priority === "all" || w.priority === priority),
   );
 
   return (
@@ -90,7 +94,10 @@ function WorkOrdersPage() {
         ) : workOrders.isLoading ? (
           <TableSkeleton />
         ) : rows.length === 0 ? (
-          <EmptyState title="No work orders" description="No work orders match the selected filters." />
+          <EmptyState
+            title="No work orders"
+            description="No work orders match the selected filters."
+          />
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -121,25 +128,34 @@ function WorkOrdersPage() {
                     </TableCell>
                     <TableCell>{w.assetId}</TableCell>
                     <TableCell>
-                      <Link
-                        to="/admin/contractors/$contractorId"
-                        params={{ contractorId: w.contractorId }}
-                        className="hover:text-primary hover:underline"
-                      >
-                        {w.contractorId}
-                      </Link>
+                      {w.contractorId ? (
+                        <Link
+                          to="/admin/contractors/$contractorId"
+                          params={{ contractorId: w.contractorId }}
+                          className="hover:text-primary hover:underline"
+                        >
+                          {w.contractorId}
+                        </Link>
+                      ) : (
+                        "Unassigned"
+                      )}
                     </TableCell>
                     <TableCell>
                       <StatePill>{w.priority}</StatePill>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge level={riskLevel(w.riskScore)} label={String(w.riskScore)} />
+                      <StatusBadge
+                        level={riskLevel(w.riskScore ?? 0)}
+                        label={w.riskScore == null ? "—" : String(w.riskScore)}
+                      />
                     </TableCell>
                     <TableCell>
                       <StatePill>{w.status}</StatePill>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{w.verificationStatus}</TableCell>
-                    <TableCell className="text-muted-foreground">{formatDate(w.deadline)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {w.deadline ? formatDate(w.deadline) : "Not set"}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

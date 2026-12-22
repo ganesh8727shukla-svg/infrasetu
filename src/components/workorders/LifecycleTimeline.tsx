@@ -49,7 +49,11 @@ export function LifecycleTimeline({ steps }: { steps: LifecycleStep[] }) {
               {step.label}
               <span className="sr-only">
                 {" — "}
-                {step.state === "done" ? "completed" : step.state === "current" ? "in progress" : "pending"}
+                {step.state === "done"
+                  ? "completed"
+                  : step.state === "current"
+                    ? "in progress"
+                    : "pending"}
               </span>
             </p>
             {step.detail && <p className="text-xs text-muted-foreground">{step.detail}</p>}
@@ -77,7 +81,8 @@ export function workOrderSteps(status: string, verification: string): LifecycleS
   if (status === "Assigned") reached = 5;
   if (status === "In Progress") reached = 6;
   if (status === "Verification") reached = 7;
-  if (status === "Completed" || verification === "Verified") reached = 8;
+  if (status === "Completed") reached = ORDER.length + 1;
+  else if (verification === "Verified") reached = 8;
   return ORDER.map((label, idx) => ({
     label,
     state: idx + 1 < reached ? "done" : idx + 1 === reached ? "current" : "todo",

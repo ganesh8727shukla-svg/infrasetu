@@ -15,3 +15,22 @@ export async function getContractor(id: string): Promise<Contractor> {
   }
   return request<Contractor>(`/contractors/${id}`);
 }
+
+export async function reviewContractorLicense(
+  id: string,
+  payload: {
+    licenseStatus: Contractor["licenseStatus"];
+    licenseNumber: string;
+    reviewNote: string;
+  },
+): Promise<Contractor> {
+  if (isMock()) {
+    const current = store.getState().contractors.find((contractor) => contractor.id === id);
+    if (!current) throw new Error("Contractor not found");
+    return mockResponse({ ...current, ...payload });
+  }
+  return request<Contractor>(`/contractors/${id}/license-review`, {
+    method: "PUT",
+    json: payload,
+  });
+}

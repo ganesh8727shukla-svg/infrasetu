@@ -23,6 +23,7 @@ import { Route as AdminAuditRouteImport } from './routes/admin.audit'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as AdminHelpRouteImport } from './routes/admin.help'
 import { Route as AdminMapRouteImport } from './routes/admin.map'
+import { Route as AdminPartnerDataRouteImport } from './routes/admin.partner-data'
 import { Route as AdminSatelliteRouteImport } from './routes/admin.satellite'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as CitizenIndexRouteImport } from './routes/citizen.index'
@@ -108,6 +109,11 @@ const AdminHelpRoute = AdminHelpRouteImport.update({
 const AdminMapRoute = AdminMapRouteImport.update({
   id: '/map',
   path: '/map',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerDataRoute = AdminPartnerDataRouteImport.update({
+  id: '/partner-data',
+  path: '/partner-data',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSatelliteRoute = AdminSatelliteRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/help': typeof AdminHelpRoute
   '/admin/map': typeof AdminMapRoute
+  '/admin/partner-data': typeof AdminPartnerDataRoute
   '/admin/satellite': typeof AdminSatelliteRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/citizen/complaints': typeof CitizenComplaintsRouteWithChildren
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/help': typeof AdminHelpRoute
   '/admin/map': typeof AdminMapRoute
+  '/admin/partner-data': typeof AdminPartnerDataRoute
   '/admin/satellite': typeof AdminSatelliteRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/citizen/profile': typeof CitizenProfileRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/help': typeof AdminHelpRoute
   '/admin/map': typeof AdminMapRoute
+  '/admin/partner-data': typeof AdminPartnerDataRoute
   '/admin/satellite': typeof AdminSatelliteRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/citizen/complaints': typeof CitizenComplaintsRouteWithChildren
@@ -305,6 +314,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/help'
     | '/admin/map'
+    | '/admin/partner-data'
     | '/admin/satellite'
     | '/admin/settings'
     | '/citizen/complaints'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/help'
     | '/admin/map'
+    | '/admin/partner-data'
     | '/admin/satellite'
     | '/admin/settings'
     | '/citizen/profile'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/help'
     | '/admin/map'
+    | '/admin/partner-data'
     | '/admin/satellite'
     | '/admin/settings'
     | '/citizen/complaints'
@@ -495,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMapRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/partner-data': {
+      id: '/admin/partner-data'
+      path: '/partner-data'
+      fullPath: '/admin/partner-data'
+      preLoaderRoute: typeof AdminPartnerDataRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/satellite': {
       id: '/admin/satellite'
       path: '/satellite'
@@ -617,6 +636,7 @@ interface AdminRouteChildren {
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminHelpRoute: typeof AdminHelpRoute
   AdminMapRoute: typeof AdminMapRoute
+  AdminPartnerDataRoute: typeof AdminPartnerDataRoute
   AdminSatelliteRoute: typeof AdminSatelliteRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -637,6 +657,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminDashboardRoute: AdminDashboardRoute,
   AdminHelpRoute: AdminHelpRoute,
   AdminMapRoute: AdminMapRoute,
+  AdminPartnerDataRoute: AdminPartnerDataRoute,
   AdminSatelliteRoute: AdminSatelliteRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminIndexRoute: AdminIndexRoute,
