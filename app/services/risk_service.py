@@ -1,9 +1,12 @@
 from datetime import datetime, timezone
+from hashlib import sha256
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Asset, Complaint, AIDetection, RiskScore
+from app.services.ai_service import resolve_image_source
 from app.services.ids import new_id
 
 
@@ -17,7 +20,16 @@ def calculate_asset_risk(
         .order_by(Complaint.created_at.desc())
     ).all()
 
-    complaint_count = len(complaints)
+    report_signatures = set()
+    for complaint in complaints:
+        image_hash = complaint.image_sha256
+        if not image_hash and complaint.image_url:
+            source = resolve_image_source(complaint.image_url)
+            image_path = Path(source)
+            if image_path.is_file():
+                image_hash = sha256(image_path.read_bytes()).hexdigest()
+        report_signatures.add(image_hash or f"complaint:{complaint.id}")
+    complaint_count = len(report_signatures)
 
     current_complaint_id = (
         complaints[0].id
@@ -142,7 +154,6 @@ def calculate_asset_risk(
                 ),
                 "severity": strongest_severity,
                 "severityScore": strongest_severity_score,
-                "sourceComplaintId": current_complaint_id,
             },
         },
         {
@@ -159,8 +170,8 @@ def calculate_asset_risk(
             },
         },
         {
-            "key": "complaintVolume",
-            "label": "Complaint volume",
+            "key": "distinctReports",
+            "label": "Distinct reports",
             "value": f"{complaint_count} / 15",
             "score": round(
                 complaint_score,
@@ -168,7 +179,7 @@ def calculate_asset_risk(
             ),
             "maxScore": 15,
             "details": {
-                "complaints": complaint_count,
+                "distinctEvidenceReports": complaint_count,
             },
         },
         {

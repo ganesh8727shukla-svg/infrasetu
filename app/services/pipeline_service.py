@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import secrets
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,6 +16,7 @@ from app.services.recommendation_service import (
     generate_recommendation,
 )
 from app.services.ids import new_id
+from app.services.audit_service import audit
 
 
 def run_complaint_pipeline(
@@ -120,6 +122,7 @@ def run_complaint_pipeline(
 
     contractor = db.execute(
         select(Contractor)
+        .where(Contractor.license_status == "ACTIVE", Contractor.license_number.is_not(None))
         .order_by(
             Contractor.active_orders.asc()
         )
@@ -161,6 +164,8 @@ def run_complaint_pipeline(
             else "Pending"
         )
 
+        inspection_required = recommendation.priority in {"Critical", "High"} or secrets.randbelow(100) < 15
+
         work_order = WorkOrder(
             id=new_id("WO"),
             asset_id=complaint.asset_id,
@@ -176,10 +181,14 @@ def run_complaint_pipeline(
             status=initial_status,
             risk_score=risk.score,
             deadline=deadline,
+            inspection_required=inspection_required,
+            inspection_status="Required" if inspection_required else "Not selected",
         )
 
         db.add(work_order)
         db.flush()
+        if work_order.inspection_required:
+            audit(db, actor_type="AUTOMATED SYSTEM", actor_id="SITE-INSPECTION-SAMPLER", event_type="SITE_INSPECTION_SAMPLED", description=f"Work order {work_order.id} selected for an independent site inspection", asset_id=work_order.asset_id, system_decision="Priority rule" if recommendation.priority in {"Critical", "High"} else "15% random sample")
 
         complaint.work_order_id = work_order.id
         complaint.status = "Work Order Created"

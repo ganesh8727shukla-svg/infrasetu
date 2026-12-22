@@ -10,3 +10,4 @@ PyJWT==2.10.1
 pwdlib[argon2]==0.2.1
 python-multipart==0.0.20
 ultralytics
+httpx>=0.27,<1

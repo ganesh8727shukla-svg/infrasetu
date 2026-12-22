@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import settings
 from app.db.base import Base
 from app.models import *  # noqa: F401,F403
+from app.models.partner_record import PartnerRecord  # noqa: F401
 
 
 config = context.config

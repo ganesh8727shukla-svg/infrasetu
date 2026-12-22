@@ -5,14 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, require_roles
 from app.db.session import get_db
-from app.models import Complaint, User, Asset
+from app.models import Complaint, User, Asset, Upload
 from app.schemas.complaint import ComplaintCreate, ComplaintOut
 from app.services.audit_service import audit
 from app.services.geo import point
+from app.services.ai_service import resolve_image_source, validate_report_image
 from app.services.ids import new_id
 from app.services.pipeline_service import run_complaint_pipeline
 
 import traceback
+from hashlib import sha256
+from pathlib import Path
 
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
@@ -181,6 +184,33 @@ def create_complaint(
             detail="Asset not found",
         )
 
+    image_hash = None
+    if payload.imageUrl:
+        uploaded_image = db.scalar(
+            select(Upload).where(
+                Upload.url == payload.imageUrl,
+                Upload.uploaded_by == user.id,
+            )
+        )
+        if not uploaded_image:
+            raise HTTPException(
+                status_code=422,
+                detail="Upload the image through this account before submitting the report.",
+            )
+
+        image_source = resolve_image_source(payload.imageUrl)
+        image_path = Path(image_source)
+        if not image_path.is_file():
+            raise HTTPException(
+                status_code=422,
+                detail="The uploaded image is no longer available. Please choose it again.",
+            )
+
+        validation = validate_report_image(image_source, payload.issueType)
+        if validation["status"] == "not_relevant":
+            raise HTTPException(status_code=422, detail=validation["message"])
+        image_hash = sha256(image_path.read_bytes()).hexdigest()
+
     # ---------------------------------------------------------------
     # Create complaint
     # ---------------------------------------------------------------
@@ -196,6 +226,7 @@ def create_complaint(
             payload.latitude,
         ),
         image_url=payload.imageUrl,
+        image_sha256=image_hash,
         ai_status="Pending",
         risk_score=None,
         status="Reported",

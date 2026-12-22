@@ -18,12 +18,12 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8080,"
         "http://localhost:5173,"
         "http://127.0.0.1:5173,"
-        "http://localhost:3000"
+        "http://localhost:3000,"
+        "https://infra-sentinel-5y679f83e-infrasetu.vercel.app"
     )
 
     upload_dir: str = "storage/uploads"
 
-    # Backend is running on port 8001
     public_base_url: str = "http://127.0.0.1:8000"
 
     max_upload_bytes: int = 10 * 1024 * 1024

@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -63,6 +64,7 @@ async def upload_image(
         url=url,
         mime=content_type,
         size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
         uploaded_by=user.id,
     )
 

@@ -48,22 +48,11 @@ class RegisterRequest(BaseModel):
         max_length=100,
     )
 
-    # Contractor registration / license number.
-    #
-    # Required format:
-    #
-    # LIC-MH-2026-1234
-    #
-    # LIC  = fixed prefix
-    # MH   = 2 uppercase letters
-    # 2026 = 4 digit year
-    # 1234 = 4 digit registration number
-    #
-    # Total = 16 characters.
+    # Contractor registration / license number. Authority-specific formats vary.
     licenseNumber: str | None = Field(
         default=None,
-        max_length=30,
-        pattern=r"^LIC-[A-Z]{2}-\d{4}-\d{4}$",
+        min_length=5,
+        max_length=100,
     )
 
 

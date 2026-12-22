@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: infrasetu
       POSTGRES_PASSWORD: infrasetu
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,6 +19,8 @@ services:
   api:
     build: .
     env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://infrasetu:infrasetu@db:5432/infrasetu
     depends_on:
       db:
         condition: service_healthy

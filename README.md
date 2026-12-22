@@ -1,5 +1,8 @@
 # InfraSetu Backend — FastAPI + PostgreSQL/PostGIS
 
+For department data imports, field validation, finance handoffs and pilot
+measurements, see [Department data and pilot](docs/department-data-pilot.md).
+
 This backend implements the API contract recovered from the InfraSetu frontend analysis.
 
 ## Scope
@@ -17,6 +20,7 @@ Implemented modules:
 - File/image uploads
 - Satellite records/history
 - Notifications
+- Read-only NIC Maharashtra road-network reference query for the map
 
 The frontend report says the current UI uses `VITE_API_BASE_URL` (default `/api`) and sends `Authorization: Bearer <token>`. The API below therefore exposes the routes under `/api`.
 
@@ -35,11 +39,17 @@ The frontend report says the current UI uses `VITE_API_BASE_URL` (default `/api`
 
 3. Refresh-token behavior is "Needs clarification" in the source report. This implementation uses short-lived access JWTs only. A refresh-token system can be added later without changing the main resource APIs.
 
-4. AI is implemented as a deterministic development adapter, not a real computer-vision model. Replace `app/services/ai_service.py` with the actual AI service when ready.
+4. **Computer vision:** `app/services/ai_service.py` loads the local `models/NILSMS_best.pt` Ultralytics YOLO model. It detects configured road-defect classes from submitted photos. `app/services/verification_service.py` compares defect counts in before/after evidence; it is not a dedicated repair classifier. Officers still make the final repair decision.
 
-5. Risk calculation is implemented as a deterministic development engine. Its inputs are limited to data available in this backend. It is intentionally replaceable.
+5. **Risk:** the backend calculates an explainable score from YOLO evidence, detected defect count, complaint volume, and asset age with fixed weights. It is not statistically calibrated against an official inspection dataset and must not be used as an automatic funding or safety decision.
 
-6. The report says exact seed data should come from `src/data/mock.ts`, but that source file was not supplied with the backend report. No fabricated production seed is included.
+6. **Satellite history:** rows created by `scripts/seed.py` are generated demo values, not measurements from satellite imagery. The UI labels them as development data. A real imagery provider and authorized endpoint are still needed.
+
+7. **Citizen photo checks:** the report form uses the local YOLO model to check potholes and road cracks before upload. Unsupported issue types remain available for officer review. The model does not prove the exact asset or location. A SHA-256 fingerprint deduplicates identical evidence in the risk score, so a byte-identical re-upload does not increase report-volume points.
+
+8. **Road map layer:** `/api/gis/roads` queries the public NIC `Maharashtra_road` ArcGIS layer as read-only geometry context. It does not establish ownership, road condition, or maintenance responsibility. The upstream service may be unavailable or limit results.
+
+9. **Seed data:** `scripts/seed.py` creates demo accounts and records. Do not import this data into a production database.
 
 ## Run locally
 
@@ -49,6 +59,8 @@ The frontend report says the current UI uses `VITE_API_BASE_URL` (default `/api`
 cp .env.example .env
 docker compose up --build
 ```
+
+The database is exposed on host port `5434`; the API container connects to the Compose service at `db:5432`.
 
 API docs:
 - http://localhost:8000/docs
@@ -67,6 +79,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 alembic upgrade head
+python scripts/seed.py
 uvicorn app.main:app --reload
 ```
 
@@ -74,9 +87,13 @@ uvicorn app.main:app --reload
 
 See `.env.example`.
 
+## Jupyter notebook
+
+Open `notebooks/InfraSetu_YOLO_Evaluation.ipynb` in VS Code and select the backend `.venv` as its Python kernel. If that environment is not listed, install `ipykernel` into it with `python -m pip install ipykernel`. The notebook inspects local photo detections and runs the same before/after review heuristic as the API. It does not need a database or download sample images.
+
 ## Frontend switch-over
 
-The report states the frontend can switch from mock mode with configuration:
+The frontend API client supports live assets, work orders, notifications, and the read-only road map query. Switch from mock mode with configuration:
 
 ```env
 VITE_USE_MOCK_DATA=false
@@ -103,6 +120,7 @@ GET    /api/assets/{id}/maintenance
 GET    /api/complaints
 GET    /api/complaints/{id}
 POST   /api/complaints
+POST   /api/ai/validate-report-image
 
 POST   /api/ai/analyze
 GET    /api/ai/detections/{asset_id}
@@ -133,19 +151,10 @@ POST   /api/uploads
 
 GET    /api/notifications
 PUT    /api/notifications/{id}
+
+GET    /api/gis/roads?west=...&south=...&east=...&north=...
 ```
 
-## Development order
+## Validation status
 
-1. Database/migrations
-2. Auth
-3. Assets/maintenance
-4. Uploads
-5. Complaint pipeline
-6. AI/risk
-7. Work orders
-8. Contractors
-9. Analytics
-10. Audit
-11. Satellite/notifications
-12. Turn off frontend mock mode and run end-to-end validation
+Local database migrations and seed completed. The citizen report, contractor evidence, and admin verification journey has been exercised against PostgreSQL, including audit events and complaint/asset updates. The NIC road proxy is implemented, but the upstream service returned HTTP 502 in the current runtime; the map reports this instead of showing fabricated road geometry. Live satellite measurements still require an authorized provider endpoint.

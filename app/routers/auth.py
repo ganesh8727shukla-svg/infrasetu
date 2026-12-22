@@ -238,38 +238,9 @@ def register(
                 detail="License number is required for contractors",
             )
 
-        license_number = (
-            payload.licenseNumber
-            .strip()
-            .upper()
-        )
-
-        # Expected format:
-        #
-        # LIC-MH-2026-0001
-        #
-        # LIC-
-        # MH
-        # -
-        # 2026
-        # -
-        # 0001
-
-        license_pattern = (
-            r"^LIC-[A-Z]{2}-\d{4}-\d{4}$"
-        )
-
-        if not re.match(
-            license_pattern,
-            license_number,
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    "Invalid license number format. "
-                    "Use format: LIC-MH-2026-0001"
-                ),
-            )
+        license_number = payload.licenseNumber.strip().upper()
+        if len(license_number) < 5:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Enter the registration or licence number exactly as issued")
 
         # ----------------------------------------------------
         # GENERATE CONTRACTOR ID
@@ -307,7 +278,8 @@ def register(
             id=user_id,
             user_id=user_id,
             name=organisation,
-            license_status="ACTIVE",
+            license_status="UNDER REVIEW",
+            license_number=license_number,
             district=district,
         )
 

@@ -9,6 +9,8 @@ class SatelliteOut(BaseModel):
     environmentalRisk: str | None
     lastObservation: date | None
     timeline: list[dict]
+    source: str | None = None
+    isDemo: bool = True
 
 
 class SatelliteHistoryOut(BaseModel):
