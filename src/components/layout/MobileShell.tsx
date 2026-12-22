@@ -8,7 +8,7 @@ import { APP_NAME } from "@/config";
 
 export interface MobileNavItem {
   label: string;
-  to: LinkProps["to"];
+  to: Exclude<LinkProps["to"], undefined>;
   icon: LucideIcon;
   exact?: boolean;
 }

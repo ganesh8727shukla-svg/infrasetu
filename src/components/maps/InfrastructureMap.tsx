@@ -1,10 +1,22 @@
-import { useMemo, useState } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  CircleMarker,
+  GeoJSON,
+  MapContainer,
+  Popup,
+  TileLayer,
+  Tooltip,
+  useMapEvents,
+} from "react-leaflet";
+import type { Map as LeafletMap } from "leaflet";
 import { Link } from "@tanstack/react-router";
 import type { Asset } from "@/types";
 import { LEVEL_HEX, LEVEL_LABEL, riskLevel } from "@/utils/format";
 import { MAP_CENTER, MAP_ZOOM } from "@/config";
 import { Button } from "@/components/ui/button";
+import { getOfficialRoadNetwork } from "@/api/gis";
+import type { MapExtent } from "@/api/gis";
 
 function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
   const map = useMapEvents({
@@ -21,6 +33,44 @@ interface Cluster {
   worst: number;
 }
 
+function mapExtent(map: LeafletMap): MapExtent {
+  const bounds = map.getBounds();
+  return {
+    west: Number(bounds.getWest().toFixed(3)),
+    south: Number(bounds.getSouth().toFixed(3)),
+    east: Number(bounds.getEast().toFixed(3)),
+    north: Number(bounds.getNorth().toFixed(3)),
+  };
+}
+
+function OfficialRoadNetworkOverlay({ onStatus }: { onStatus: (status: string) => void }) {
+  const map = useMapEvents({
+    moveend: () => setExtent(mapExtent(map)),
+    zoomend: () => setExtent(mapExtent(map)),
+  });
+  const [extent, setExtent] = useState(() => mapExtent(map));
+  const zoom = map.getZoom();
+  const roads = useQuery({
+    queryKey: ["official-road-network", extent.west, extent.south, extent.east, extent.north],
+    queryFn: () => getOfficialRoadNetwork(extent),
+    enabled: zoom >= 7,
+    staleTime: 5 * 60 * 1000,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    if (zoom < 7) onStatus("Zoom in to load NIC road reference lines");
+    else if (roads.isPending) onStatus("Loading NIC Maharashtra road network…");
+    else if (roads.isError) onStatus("NIC road network unavailable");
+    else onStatus(`NIC road reference · ${roads.data?.features.length ?? 0} features`);
+  }, [onStatus, roads.data?.features.length, roads.isError, roads.isPending, zoom]);
+
+  if (zoom < 7 || !roads.data?.features.length) return null;
+  return (
+    <GeoJSON data={roads.data} style={() => ({ color: "#0b74b8", weight: 2, opacity: 0.72 })} />
+  );
+}
+
 export default function InfrastructureMap({
   assets,
   height = 480,
@@ -31,6 +81,7 @@ export default function InfrastructureMap({
   compact?: boolean;
 }) {
   const [zoom, setZoom] = useState(MAP_ZOOM);
+  const [roadStatus, setRoadStatus] = useState("Connecting to NIC road reference layer…");
   const clustered = zoom < 8;
 
   const clusters = useMemo<Cluster[]>(() => {
@@ -56,7 +107,10 @@ export default function InfrastructureMap({
   }, [assets]);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border" style={{ height }}>
+    <div className="relative overflow-hidden rounded-lg border border-border" style={{ height }}>
+      <div className="absolute top-3 left-3 z-[1000] rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-xs text-card-foreground shadow-sm">
+        {roadStatus}
+      </div>
       <MapContainer
         center={MAP_CENTER}
         zoom={MAP_ZOOM}
@@ -64,6 +118,7 @@ export default function InfrastructureMap({
         style={{ height: "100%", width: "100%" }}
       >
         <ZoomWatcher onZoom={setZoom} />
+        <OfficialRoadNetworkOverlay onStatus={setRoadStatus} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -122,7 +177,7 @@ export default function InfrastructureMap({
                       {!compact && (
                         <div className="flex gap-2 pt-1">
                           <Button asChild size="sm" className="h-7 px-2 text-xs">
-                            <Link to="/admin/assets/$id" params={{ id: a.id }}>
+                            <Link to="/admin/assets/$assetId" params={{ assetId: a.id }}>
                               View Asset
                             </Link>
                           </Button>

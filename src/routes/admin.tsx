@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/AppShell";
+import { RoleGate } from "@/components/auth/RoleGate";
 import { useMockStoreSync } from "@/hooks/useInfraData";
 
 export const Route = createFileRoute("/admin")({
@@ -9,8 +10,10 @@ export const Route = createFileRoute("/admin")({
 function AdminLayout() {
   useMockStoreSync();
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <RoleGate role="admin">
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </RoleGate>
   );
 }

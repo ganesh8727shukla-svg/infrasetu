@@ -21,8 +21,7 @@ export function useMockStoreSync() {
   }, [qc]);
 }
 
-export const useAssets = () =>
-  useQuery({ queryKey: ["assets"], queryFn: assetsApi.listAssets });
+export const useAssets = () => useQuery({ queryKey: ["assets"], queryFn: assetsApi.listAssets });
 
 export const useAsset = (id: string) =>
   useQuery({ queryKey: ["asset", id], queryFn: () => assetsApi.getAsset(id) });
@@ -37,16 +36,24 @@ export const useComplaint = (id: string) =>
   useQuery({ queryKey: ["complaint", id], queryFn: () => complaintsApi.getComplaint(id) });
 
 export const useWorkOrders = () =>
-  useQuery({ queryKey: ["work-orders"], queryFn: workOrdersApi.listWorkOrders });
+  useQuery({ queryKey: ["work-orders"], queryFn: () => workOrdersApi.listWorkOrders() });
 
 export const useWorkOrder = (id: string) =>
-  useQuery({ queryKey: ["work-order", id], queryFn: () => workOrdersApi.getWorkOrder(id) });
+  useQuery({
+    queryKey: ["work-order", id],
+    queryFn: () => workOrdersApi.getWorkOrder(id),
+    refetchInterval: 10_000,
+  });
 
 export const useContractors = () =>
   useQuery({ queryKey: ["contractors"], queryFn: contractorsApi.listContractors });
 
 export const useContractor = (id: string) =>
-  useQuery({ queryKey: ["contractor", id], queryFn: () => contractorsApi.getContractor(id) });
+  useQuery({
+    queryKey: ["contractor", id],
+    queryFn: () => contractorsApi.getContractor(id),
+    refetchInterval: 15_000,
+  });
 
 export const useDetections = (assetId: string) =>
   useQuery({ queryKey: ["detections", assetId], queryFn: () => aiApi.getDetections(assetId) });
@@ -54,11 +61,14 @@ export const useDetections = (assetId: string) =>
 export const useRisk = (assetId: string) =>
   useQuery({ queryKey: ["risk", assetId], queryFn: () => aiApi.getRisk(assetId) });
 
-export const useAlerts = () =>
-  useQuery({ queryKey: ["alerts"], queryFn: aiApi.getCriticalAlerts });
+export const useAlerts = () => useQuery({ queryKey: ["alerts"], queryFn: aiApi.getCriticalAlerts });
 
 export const useSatellite = (assetId: string) =>
-  useQuery({ queryKey: ["satellite", assetId], queryFn: () => satelliteApi.getSatelliteRecord(assetId) });
+  useQuery({
+    queryKey: ["satellite", assetId],
+    queryFn: () => satelliteApi.getSatelliteRecord(assetId),
+    enabled: Boolean(assetId),
+  });
 
 export const useOverview = () =>
   useQuery({ queryKey: ["overview"], queryFn: analyticsApi.getOverview });

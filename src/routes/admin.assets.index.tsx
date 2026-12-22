@@ -54,7 +54,9 @@ function AssetsPage() {
       a.assetCode.toLowerCase().includes(q) ||
       a.location.toLowerCase().includes(q);
     return (
-      matchesQuery && (type === "all" || a.type === type) && (district === "all" || a.district === district)
+      matchesQuery &&
+      (type === "all" || a.type === type) &&
+      (district === "all" || a.district === district)
     );
   });
 

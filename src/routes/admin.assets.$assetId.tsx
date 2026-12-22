@@ -20,7 +20,10 @@ import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/assets/$assetId")({
   head: () =>
-    seo("Asset detail", "Health, risk factors, AI detections and maintenance history for a single asset."),
+    seo(
+      "Asset detail",
+      "Health, risk factors, AI detections and maintenance history for a single asset.",
+    ),
   component: AssetDetailPage,
 });
 
@@ -69,7 +72,11 @@ function AssetDetailPage() {
       <div className="grid gap-5 xl:grid-cols-3">
         <Section title="Condition" className="xl:col-span-1" bodyClassName="space-y-5">
           <div className="flex flex-wrap justify-around gap-4">
-            <ScoreMeter value={a.healthScore} level={healthLevel(a.healthScore)} label="Health score" />
+            <ScoreMeter
+              value={a.healthScore}
+              level={healthLevel(a.healthScore)}
+              label="Health score"
+            />
             <ScoreMeter value={a.riskScore} level={riskLevel(a.riskScore)} label="Risk score" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +190,9 @@ function AssetDetailPage() {
                       >
                         {w.id} · {w.issue}
                       </Link>
-                      <p className="text-xs text-muted-foreground">Due {formatDate(w.deadline)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Due {w.deadline ? formatDate(w.deadline) : "not set"}
+                      </p>
                     </div>
                     <StatePill>{w.status}</StatePill>
                   </li>

@@ -1,12 +1,52 @@
 import type { AiDetection, Alert, RiskScore } from "@/types";
 import { store } from "@/data/store";
 import { riskLevel } from "@/utils/format";
-import { isMock, mockResponse, request } from "./client";
+import { getToken, isMock, mockResponse, request } from "./client";
 
-export async function analyzeImage(payload: {
-  assetId: string;
-  imageUrl?: string;
-}) {
+export type ReportImageValidation = {
+  status: "relevant" | "needs_review" | "not_relevant";
+  message: string;
+  detectedDefects: { detectionType: string; confidence: number }[];
+};
+
+export async function validateReportImage(
+  file: File,
+  issueType: string,
+): Promise<ReportImageValidation> {
+  if (isMock()) {
+    return mockResponse({
+      status: "needs_review",
+      message: "Demo mode cannot inspect photos. An officer should review the image.",
+      detectedDefects: [],
+    });
+  }
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("issueType", issueType);
+  const baseUrl = (import.meta.env["VITE_API_BASE_URL"] as string | undefined) ?? "/api";
+  const token = getToken();
+  const response = await fetch(`${baseUrl.replace(/\/$/, "")}/ai/validate-report-image`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData,
+  });
+
+  if (!response.ok) {
+    let message = "Could not check this photo.";
+    try {
+      const data = await response.json();
+      if (data?.detail) message = String(data.detail);
+    } catch {
+      // The API can return plain text when unavailable.
+    }
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
+export async function analyzeImage(payload: { assetId: string; imageUrl?: string }) {
   if (isMock()) {
     return mockResponse(
       {
@@ -29,9 +69,7 @@ export async function analyzeImage(payload: {
 
 export async function getDetections(assetId: string): Promise<AiDetection[]> {
   if (isMock()) {
-    return mockResponse(
-      store.getState().detections.filter((d) => d.assetId === assetId),
-    );
+    return mockResponse(store.getState().detections.filter((d) => d.assetId === assetId));
   }
 
   return request<AiDetection[]>(`/ai/detections/${assetId}`);

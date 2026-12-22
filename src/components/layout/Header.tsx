@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,10 +23,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { notifications } from "@/data/mock";
 import { APP_NAME, APP_TAGLINE, LANGUAGES } from "@/config";
-import { LEVEL_HEX, timeAgo } from "@/utils/format";
+import { timeAgo } from "@/utils/format";
 import { logout } from "@/api/auth";
+import { listNotifications, markNotificationRead } from "@/api/notifications";
+import { useAssets, useWorkOrders } from "@/hooks/useInfraData";
 
 export function BrandMark({ subtitle = true }: { subtitle?: boolean }) {
   return (
@@ -53,7 +55,38 @@ export function Header({
   onOpenMobileNav?: () => void;
 }) {
   const [lang, setLang] = useState("English");
+  const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const assets = useAssets();
+  const workOrders = useWorkOrders();
+  const notificationQuery = useQuery({ queryKey: ["notifications"], queryFn: listNotifications });
+  const markRead = useMutation({
+    mutationFn: (id: string) => markNotificationRead(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+  });
+  const notifications = notificationQuery.data ?? [];
+  const unreadCount = notifications.filter((notification) => !notification.read).length;
+  const matchingAssets = useMemo(() => {
+    const term = searchTerm.trim().toLocaleLowerCase();
+    if (!term) return [];
+    return (assets.data ?? [])
+      .filter((asset) =>
+        `${asset.assetCode} ${asset.name} ${asset.location} ${asset.district}`
+          .toLocaleLowerCase()
+          .includes(term),
+      )
+      .slice(0, 4);
+  }, [assets.data, searchTerm]);
+  const matchingWorkOrders = useMemo(() => {
+    const term = searchTerm.trim().toLocaleLowerCase();
+    if (!term) return [];
+    return (workOrders.data ?? [])
+      .filter((order) =>
+        `${order.id} ${order.assetId} ${order.issue}`.toLocaleLowerCase().includes(term),
+      )
+      .slice(0, 4);
+  }, [searchTerm, workOrders.data]);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-navy px-3 text-navy-foreground sm:px-4">
@@ -92,9 +125,66 @@ export function Header({
         <Input
           type="search"
           placeholder="Search assets, work orders…"
-          aria-label="Search"
+          aria-label="Search assets and work orders"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
           className="h-9 border-white/15 bg-white/10 pl-8 text-sm text-navy-foreground placeholder:text-navy-foreground/60 focus-visible:ring-white/40"
         />
+        {searchTerm.trim() && (
+          <div className="absolute top-full right-0 left-0 z-50 mt-2 max-h-80 overflow-auto rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-lg">
+            {matchingAssets.length > 0 && (
+              <div className="mb-1">
+                <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Infrastructure assets
+                </p>
+                {matchingAssets.map((asset) => (
+                  <Link
+                    key={asset.id}
+                    to="/admin/assets/$assetId"
+                    params={{ assetId: asset.id }}
+                    onClick={() => setSearchTerm("")}
+                    className="block rounded px-2 py-2 hover:bg-accent"
+                  >
+                    <span className="block text-sm font-medium">
+                      {asset.assetCode} · {asset.name}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">{asset.location}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {matchingWorkOrders.length > 0 && (
+              <div>
+                <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Work orders
+                </p>
+                {matchingWorkOrders.map((order) => (
+                  <Link
+                    key={order.id}
+                    to="/admin/work-orders/$workOrderId"
+                    params={{ workOrderId: order.id }}
+                    onClick={() => setSearchTerm("")}
+                    className="block rounded px-2 py-2 hover:bg-accent"
+                  >
+                    <span className="block text-sm font-medium">
+                      {order.id} · {order.issue}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {order.assetId} · {order.status}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {matchingAssets.length === 0 && matchingWorkOrders.length === 0 && (
+              <p className="px-2 py-3 text-sm text-muted-foreground">
+                {assets.isLoading || workOrders.isLoading
+                  ? "Loading infrastructure records…"
+                  : "No matching assets or work orders."}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="ml-auto flex items-center gap-0.5 md:ml-0">
@@ -104,30 +194,43 @@ export function Header({
               variant="ghost"
               size="icon"
               className="relative text-navy-foreground hover:bg-navy-2"
-              aria-label={`Notifications, ${notifications.length} unread`}
+              aria-label={`Notifications, ${unreadCount} unread`}
             >
               <Bell className="size-5" />
-              <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-moderate" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-moderate" />
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
             <DropdownMenuLabel>Notifications</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {notifications.map((n) => (
-              <DropdownMenuItem key={n.id} className="flex-col items-start gap-0.5 py-2">
-                <span className="flex w-full items-center gap-2 text-sm font-medium">
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: LEVEL_HEX[n.level] }}
-                    aria-hidden="true"
-                  />
-                  {n.title}
-                </span>
-                <span className="pl-4 text-xs text-muted-foreground">
-                  {n.detail} · {timeAgo(n.time)}
-                </span>
-              </DropdownMenuItem>
-            ))}
+            {notificationQuery.isError ? (
+              <DropdownMenuItem disabled>Notifications are unavailable.</DropdownMenuItem>
+            ) : notifications.length === 0 ? (
+              <DropdownMenuItem disabled>No notifications yet.</DropdownMenuItem>
+            ) : (
+              notifications.map((notification) => (
+                <DropdownMenuItem
+                  key={notification.id}
+                  className="flex-col items-start gap-0.5 py-2"
+                  onSelect={() => {
+                    if (!notification.read) markRead.mutate(notification.id);
+                  }}
+                >
+                  <span className="flex w-full items-center gap-2 text-sm font-medium">
+                    <span
+                      className={`size-2 shrink-0 rounded-full ${notification.read ? "bg-muted-foreground/30" : "bg-moderate"}`}
+                      aria-hidden="true"
+                    />
+                    {notification.title}
+                  </span>
+                  <span className="pl-4 text-xs text-muted-foreground">
+                    {notification.body} · {timeAgo(notification.createdAt)}
+                  </span>
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 

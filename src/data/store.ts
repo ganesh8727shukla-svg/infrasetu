@@ -188,7 +188,13 @@ export function runAutomatedPipeline(complaintId: string) {
 
   state.complaints = state.complaints.map((c) =>
     c.id === complaintId
-      ? { ...c, aiStatus: "Completed", riskScore: risk, status: "Work Order Created", workOrderId: woId }
+      ? {
+          ...c,
+          aiStatus: "Completed",
+          riskScore: risk,
+          status: "Work Order Created",
+          workOrderId: woId,
+        }
       : c,
   );
   state.alerts = [
@@ -224,7 +230,7 @@ export function startWork(workOrderId: string) {
     audit({
       assetId: wo.assetId,
       actorType: "CONTRACTOR",
-      actorId: wo.contractorId,
+      actorId: wo.contractorId ?? "CONTRACTOR",
       eventType: "Repair Started",
       description: "Contractor marked repair as started on site.",
       systemDecision: workOrderId,
@@ -232,6 +238,68 @@ export function startWork(workOrderId: string) {
     });
   }
   emit();
+}
+
+export function updateWorkOrderRecord(workOrderId: string, patch: Partial<WorkOrder>): WorkOrder {
+  const existing = state.workOrders.find((w) => w.id === workOrderId);
+  if (!existing) throw new Error("Work order not found");
+
+  if (patch.verificationStatus === "Verified") {
+    completeVerification(workOrderId, patch.verificationConfidence ?? 93);
+    state.workOrders = state.workOrders.map((w) =>
+      w.id === workOrderId ? { ...w, ...patch, status: "Completed" } : w,
+    );
+    emit();
+  } else {
+    const nextStatus =
+      patch.verificationStatus === "Rejected"
+        ? "Exception Review"
+        : (patch.status ?? existing.status);
+    state.workOrders = state.workOrders.map((w) =>
+      w.id === workOrderId ? { ...w, ...patch, status: nextStatus } : w,
+    );
+
+    if (patch.contractorId !== undefined && patch.contractorId !== existing.contractorId) {
+      audit({
+        assetId: existing.assetId,
+        actorType: "OFFICER",
+        actorId: "GOV-ADMIN",
+        eventType: patch.contractorId ? "Contractor Assigned" : "Contractor Unassigned",
+        description: patch.contractorId
+          ? `Contractor ${patch.contractorId} assigned to ${workOrderId}.`
+          : `Contractor removed from ${workOrderId}.`,
+        systemDecision: patch.contractorId ?? "Unassigned",
+      });
+    }
+    if (patch.status === "In Progress") {
+      audit({
+        assetId: existing.assetId,
+        actorType: "CONTRACTOR",
+        actorId: existing.contractorId ?? "CONTRACTOR",
+        eventType: "Repair Started",
+        description: "Contractor marked repair as started on site.",
+        systemDecision: workOrderId,
+      });
+    }
+    if (patch.verificationStatus === "Rejected") {
+      state.complaints = state.complaints.map((c) =>
+        c.workOrderId === workOrderId ? { ...c, status: "Work Order Created" } : c,
+      );
+      audit({
+        assetId: existing.assetId,
+        actorType: "OFFICER",
+        actorId: "GOV-ADMIN",
+        eventType: "Repair Verification Rejected",
+        description: patch.verificationReason || "Repair evidence requires correction.",
+        systemDecision: workOrderId,
+      });
+    }
+    emit();
+  }
+
+  const updated = state.workOrders.find((w) => w.id === workOrderId);
+  if (!updated) throw new Error("Work order update failed");
+  return updated;
 }
 
 export function submitRepairEvidence(
@@ -244,7 +312,14 @@ export function submitRepairEvidence(
 ) {
   state.workOrders = state.workOrders.map((w) =>
     w.id === workOrderId
-      ? { ...w, ...payload, status: "Verification", verificationStatus: "Analysing" }
+      ? {
+          ...w,
+          ...payload,
+          status: "Verification",
+          verificationStatus: "Needs Review",
+          verificationReason:
+            "Mock mode does not run repair verification. An administrator must review this evidence.",
+        }
       : w,
   );
   const wo = state.workOrders.find((w) => w.id === workOrderId);
@@ -255,7 +330,7 @@ export function submitRepairEvidence(
     audit({
       assetId: wo.assetId,
       actorType: "CONTRACTOR",
-      actorId: wo.contractorId,
+      actorId: wo.contractorId ?? "CONTRACTOR",
       eventType: "Repair Evidence Submitted",
       description: "Before/after evidence submitted for AI verification.",
       systemDecision: workOrderId,
@@ -268,7 +343,12 @@ export function submitRepairEvidence(
 export function completeVerification(workOrderId: string, confidence = 93) {
   state.workOrders = state.workOrders.map((w) =>
     w.id === workOrderId
-      ? { ...w, status: "Completed", verificationStatus: "Verified", verificationConfidence: confidence }
+      ? {
+          ...w,
+          status: "Completed",
+          verificationStatus: "Verified",
+          verificationConfidence: confidence,
+        }
       : w,
   );
   const wo = state.workOrders.find((w) => w.id === workOrderId);

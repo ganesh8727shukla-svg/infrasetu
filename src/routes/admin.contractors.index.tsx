@@ -18,7 +18,10 @@ import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/contractors/")({
   head: () =>
-    seo("Contractors", "Empanelled contractor performance, verification rates and repeat-damage tracking."),
+    seo(
+      "Contractors",
+      "Empanelled contractor performance, verification rates and repeat-damage tracking.",
+    ),
   component: ContractorsPage,
 });
 
@@ -40,7 +43,10 @@ function ContractorsPage() {
         ) : contractors.isLoading ? (
           <TableSkeleton />
         ) : rows.length === 0 ? (
-          <EmptyState title="No contractors" description="No empanelled contractors are registered." />
+          <EmptyState
+            title="No contractors"
+            description="No empanelled contractors are registered."
+          />
         ) : (
           <div className="overflow-x-auto">
             <Table>
@@ -77,7 +83,10 @@ function ContractorsPage() {
                     <TableCell className="tabular-nums">{c.completedOrders}</TableCell>
                     <TableCell className="tabular-nums">{c.averageCompletionDays}</TableCell>
                     <TableCell>
-                      <ScoreBar value={c.performanceScore} level={healthLevel(c.performanceScore)} />
+                      <ScoreBar
+                        value={c.performanceScore}
+                        level={healthLevel(c.performanceScore)}
+                      />
                     </TableCell>
                     <TableCell className="tabular-nums">{c.repeatDamageRate}%</TableCell>
                   </TableRow>
